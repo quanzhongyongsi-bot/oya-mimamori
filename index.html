@@ -7,7 +7,7 @@
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;padding:0}
-body{font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans","Noto Sans JP",sans-serif;background:#f2f5f9 url('bg.jpg') center top/cover fixed no-repeat;color:#1c2733;font-size:17px;line-height:1.55}
+body{font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans","Noto Sans JP",sans-serif;background:#f2f5f9;color:#1c2733;font-size:17px;line-height:1.55}
 #app{max-width:480px;margin:0 auto;min-height:100vh;background:#f2f5f9;position:relative}
 .view{display:none;padding:14px 14px 110px}
 .view.active{display:block}
@@ -623,6 +623,10 @@ document.getElementById("prCalc").addEventListener("click",()=>{
 (function(){try{const r=new URLSearchParams(location.search).get("ref");if(r)localStorage.setItem(REFKEY,r)}catch(e){}renderRef()})();
 /* ===== 営業用ページ ===== */
 document.querySelectorAll("[data-sale]").forEach(b=>b.addEventListener("click",()=>{document.querySelectorAll("[data-sale]").forEach(x=>x.classList.toggle("sel",x===b));document.querySelectorAll(".salepanel").forEach(p=>p.classList.remove("active"));const p=document.getElementById("sale-"+b.dataset.sale);if(p)p.classList.add("active")}));
+/* 月替わり背景（他アプリと共通の12枚・2026年12月〜2027年11月） */
+const MONTHLY_BG={"2026-12":"bg01","2027-01":"bg02","2027-02":"bg03","2027-03":"bg04","2027-04":"bg05","2027-05":"bg06","2027-06":"bg07","2027-07":"bg08","2027-08":"bg09","2027-09":"bg10","2027-10":"bg11","2027-11":"bg12"};
+(function(){const d=new Date();const k=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0");const f=MONTHLY_BG[k];if(f){document.body.style.backgroundImage="url('assets/monthly-bg/"+f+".jpg')";document.body.style.backgroundSize="cover";document.body.style.backgroundPosition="center top";document.body.style.backgroundAttachment="fixed";document.body.style.backgroundRepeat="no-repeat";}})();
+
 render();
 try{if(new URLSearchParams(location.search).get("page")==="sales")go("view-sales")}catch(e){}
 </script>
