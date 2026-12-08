@@ -209,6 +209,47 @@ label{font-size:14.5px;font-weight:700;display:block;margin-top:12px}
   <div id="roomList"></div>
 </section>
 
+<!-- 料金の目安 -->
+<section class="view" id="view-pricing">
+  <h1>料金の目安</h1>
+  <div class="small">建物の様子を入れると、大家さんの月の収益の予想から、月額の目安を出します。金額は収益に合わせた無理のない目安で、最低は月3,000円です。これは目安で、正式な金額は様子を確認してから決まります。</div>
+  <label>地域</label>
+  <select id="prRegion">
+    <option value="50000">熱海市・静岡県東部</option>
+    <option value="55000">静岡県内（東部以外）</option>
+    <option value="65000">神奈川県西部</option>
+    <option value="85000">首都圏</option>
+    <option value="45000">その他の地方都市</option>
+    <option value="50000">その他</option>
+  </select>
+  <label>戸数（建物全体）</label>
+  <input type="number" id="prUnits" value="4" min="1">
+  <label>1戸あたりの家賃の目安（円／月）</label>
+  <input type="number" id="prRent" value="50000" step="1000">
+  <div class="small">地域を選ぶと、その地域の相場の目安が入ります。実際の家賃に合わせて直せます。</div>
+  <label>築年数</label>
+  <select id="prAge">
+    <option value="0">〜10年</option>
+    <option value="1">11〜20年</option>
+    <option value="2" selected>21〜30年</option>
+    <option value="3">31〜40年</option>
+    <option value="4">41年〜</option>
+  </select>
+  <button class="btn big green" id="prCalc" style="margin-top:16px;width:100%">月額の目安を出す</button>
+  <div id="prResult"></div>
+  <div class="card">
+    <div class="tt">紹介コード（お持ちの方）</div>
+    <div class="tm">紹介で来られた方は、コードを入れておいて下さい。お申し込みの時に、そのまま使われます。</div>
+    <input type="text" id="prRef" placeholder="例：GY-0001">
+    <button class="btn" id="prRefSave" style="margin-top:10px">紹介コードを記録する</button>
+    <div class="small" id="prRefNow" style="margin-top:8px"></div>
+  </div>
+  <div class="card">
+    <div class="tt">お申し込みについて</div>
+    <div class="tm">いまは料金の目安の確認までで、お申し込みの受付はまだ始まっていません。決済（Stripe）の接続と正式なご案内の用意ができてから、ここから申し込めるようになります。無料モニターのご相談は、紹介を受けた業者さん・不動産屋さんへお声がけ下さい。</div>
+  </div>
+</section>
+
 <!-- 設定 -->
 <section class="view" id="view-settings">
   <h1>設定</h1>
@@ -307,6 +348,7 @@ const TILES=[
  ["view-history","💬","やり取り記録","linear-gradient(135deg,#ec407a,#ad1457)"],
  ["view-family","💚","家族の見守り","linear-gradient(135deg,#66bb6a,#2e7d32)"],
  ["view-rooms","🏠","部屋の一覧","linear-gradient(135deg,#ffa726,#e65100)"],
+ ["view-pricing","💰","料金の目安","linear-gradient(135deg,#26a69a,#00695c)"],
  ["view-settings","⚙️","設定","linear-gradient(135deg,#7e57c2,#4527a0)"]];
 let curView="view-home";
 function go(id){document.querySelectorAll(".view").forEach(v=>v.classList.remove("active"));document.getElementById(id).classList.add("active");curView=id;document.getElementById("backbar").style.display=(id==="view-home")?"none":"block";window.scrollTo(0,0);render()}
@@ -376,6 +418,31 @@ function render(){
 document.addEventListener("click",e=>{const b=e.target.closest("[data-paid]");if(!b)return;const v=S.invoices[+b.dataset.paid];v.paid=true;S.history.unshift({at:todayStr(),text:v.payee+" の支払い完了"+(v.amount?"（"+v.amount.toLocaleString()+"円）":""),tag:"支払い"});save();toast("記録しました");render()});
 document.getElementById("defectListSearch").addEventListener("input",render);
 document.getElementById("resetBtn").addEventListener("click",()=>{if(confirm("試作品の記録を全部消して、最初の状態に戻しますか？")){localStorage.removeItem(LSKEY);S=seed();save();toast("戻しました");go("view-home")}});
+/* ===== 料金の目安 ===== */
+const PR_OCC=[0.95,0.90,0.85,0.82,0.78],PR_MAINT=[0.10,0.15,0.20,0.25,0.30];
+const REFKEY="oyaMimamoriRefV1";
+function getRef(){try{return localStorage.getItem(REFKEY)||""}catch(e){return ""}}
+function renderRef(){const r=getRef();document.getElementById("prRefNow").textContent=r?("記録中の紹介コード："+r):"紹介コードは記録されていません";if(r&&!document.getElementById("prRef").value)document.getElementById("prRef").value=r}
+document.getElementById("prRegion").addEventListener("change",e=>{document.getElementById("prRent").value=e.target.value});
+document.getElementById("prRefSave").addEventListener("click",()=>{const v=document.getElementById("prRef").value.trim();try{if(v)localStorage.setItem(REFKEY,v);else localStorage.removeItem(REFKEY)}catch(e){}renderRef();toast(v?"紹介コードを記録しました":"紹介コードを消しました")});
+document.getElementById("prCalc").addEventListener("click",()=>{
+ const units=Math.max(1,+document.getElementById("prUnits").value||0);
+ const rent=Math.max(0,+document.getElementById("prRent").value||0);
+ const ai=+document.getElementById("prAge").value;
+ const gross=units*rent,occ=PR_OCC[ai],maint=PR_MAINT[ai];
+ const rev=Math.round(gross*occ*(1-maint));
+ let fee=Math.ceil(rev*0.02/100)*100;const isMin=fee<3000;if(isMin)fee=3000;
+ const yen=n=>n.toLocaleString()+"円";
+ document.getElementById("prResult").innerHTML='<div class="card" style="border:2px solid #2e9e4f"><div class="tt">月額の目安</div>'
+ +'<div class="kv"><b>満室時の家賃</b>'+yen(gross)+'（'+units+'戸 × '+yen(rent)+'）</div>'
+ +'<div class="kv"><b>入居率の目安</b>'+Math.round(occ*100)+'%</div>'
+ +'<div class="kv"><b>維持費の目安</b>'+Math.round(maint*100)+'%</div>'
+ +'<div class="kv"><b>収益の予想</b>月 '+yen(rev)+'</div>'
+ +'<div class="kv"><b>月額の目安</b><span style="font-size:22px;font-weight:800">月 '+yen(fee)+'</span>'+(isMin?'（最低の金額です）':'（収益の約2%）')+'</div>'
+ +'<div class="kv"><b>紹介の方へ</b>月 '+yen(fee/2)+'（月額の半分を、契約が続く間お渡しします）</div>'
+ +'<div class="tm">これは目安です。正式な金額は、建物の様子を確認してから決まります。</div></div>';
+});
+(function(){try{const r=new URLSearchParams(location.search).get("ref");if(r)localStorage.setItem(REFKEY,r)}catch(e){}renderRef()})();
 render();
 </script>
 </body>
