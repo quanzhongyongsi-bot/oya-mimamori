@@ -60,6 +60,9 @@ label{font-size:14.5px;font-weight:700;display:block;margin-top:12px}
 .steps li{margin-top:8px}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:96px;background:#263238;color:#fff;padding:11px 18px;border-radius:999px;font-size:15px;z-index:99;display:none;box-shadow:0 6px 16px rgba(0,0,0,.3)}
 .secttl{font-size:16px;font-weight:800;margin-top:18px}
+.btn.huge{font-size:21px;padding:17px 22px;width:100%}
+.gasalert{background:#b71c1c;color:#fff;border:3px solid #fff;border-radius:16px;padding:14px;margin-top:10px;box-shadow:0 8px 18px rgba(183,28,28,.4);font-size:16.5px;line-height:1.6}
+.gasalert .ga-t{font-size:22px;font-weight:800;margin-bottom:4px}
 </style>
 </head>
 <body>
@@ -250,6 +253,20 @@ label{font-size:14.5px;font-weight:700;display:block;margin-top:12px}
   </div>
 </section>
 
+<!-- 記録した不備 -->
+<section class="view" id="view-records">
+  <h1>記録した不備</h1>
+  <div class="small">写真で記録した不備の一覧です。タップすると内容が見られ、担当の業者さんへ知らせられます。</div>
+  <button class="btn" data-autoset="1" style="margin-top:10px">⚙️ 自動送信の設定を見る</button>
+  <div id="recordList"></div>
+</section>
+
+<!-- 業者へ知らせる -->
+<section class="view" id="view-notify">
+  <h1>業者への連絡と自動送信</h1>
+  <div id="notifyBody"></div>
+</section>
+
 <!-- 設定 -->
 <section class="view" id="view-settings">
   <h1>設定</h1>
@@ -332,10 +349,16 @@ function seed(){return {
    {who:"システム",dir:"in",text:"不備の一覧では「給湯器の故障」に当たります。急ぎの程度は中です。まず給湯器のエラーの番号を撮って送って下さい。",at:"今日 19:41"}]}},
  history:[
   {at:plusDays(-20),text:"共用部の停電 → 電力会社へ連絡 → 支払い忘れと判明し、その日に復旧",tag:"不備"},
-  {at:plusDays(-6),text:"ゴミ置き場の扉の破損 → 佐藤リフォームへ連絡 → 修理完了",tag:"業者"}]
+  {at:plusDays(-6),text:"ゴミ置き場の扉の破損 → 佐藤リフォームへ連絡 → 修理完了",tag:"業者"}],
+ defects:[],
+ autoNotify:true,
+ autoMethod:"メール"
 }}
 let S;
 try{S=JSON.parse(localStorage.getItem(LSKEY))||seed()}catch(e){S=seed()}
+if(!Array.isArray(S.defects))S.defects=[]
+if(typeof S.autoNotify!=="boolean")S.autoNotify=true
+if(!S.autoMethod)S.autoMethod="メール"
 function save(){try{localStorage.setItem(LSKEY,JSON.stringify(S))}catch(e){}}
 function toast(t){const el=document.getElementById("toast");el.textContent=t;el.style.display="block";setTimeout(()=>el.style.display="none",2400)}
 function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))}
@@ -343,6 +366,7 @@ function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","
 const TILES=[
  ["view-vendors","🏢","業者名簿","linear-gradient(135deg,#42a5f5,#1565c0)"],
  ["view-defects","⚠️","不備の一覧","linear-gradient(135deg,#ab47bc,#6a1b9a)"],
+ ["view-records","🚨","不備の記録","linear-gradient(135deg,#ef5350,#b71c1c)"],
  ["view-keys","🔑","鍵の台帳","linear-gradient(135deg,#ffca28,#f57f17)"],
  ["view-invoices","🧾","請求書","linear-gradient(135deg,#26c6da,#00838f)"],
  ["view-history","💬","やり取り記録","linear-gradient(135deg,#ec407a,#ad1457)"],
@@ -397,10 +421,91 @@ function urgClass(u){return u==="大"?"dai":u==="中"?"chu":"sho"}
 function defectCard(i,btn){const d=DEFECTS[i];return '<div class="card"><div class="tt">'+esc(d[1])+'</div><div class="tm">'+esc(d[0])+' ・ 急ぎの程度：<span class="urg '+urgClass(d[2])+'">'+d[2]+'</span></div><div class="kv"><b>連絡する先</b>'+esc(d[3])+'</div><div class="kv"><b>まず確認</b>'+esc(d[4])+'</div>'+(btn?'<button class="btn green" data-pick="'+i+'" style="margin-top:9px">これで記録する</button>':"")+'</div>'}
 function renderDefectPick(q){const el=document.getElementById("defectPick");const idxs=DEFECTS.map((d,i)=>i).filter(i=>!q||(DEFECTS[i][0]+DEFECTS[i][1]+DEFECTS[i][3]).includes(q));el.innerHTML=idxs.slice(0,12).map(i=>defectCard(i,true)).join("")||'<div class="small">見つかりませんでした。言葉を変えて探して下さい。</div>'}
 document.getElementById("defectSearch").addEventListener("input",e=>renderDefectPick(e.target.value.trim()));
-document.addEventListener("click",e=>{const b=e.target.closest("[data-pick]");if(!b)return;capDefect=+b.dataset.pick;const d=DEFECTS[capDefect];const vend=S.vendors.find(v=>(d[3]||"").split("・").some(k=>v.kind.includes(k.slice(0,2))))||S.vendors[0];document.getElementById("defectResult").innerHTML='<div class="card" style="border:2px solid #e53935"><div class="tt">判定の結果</div><div class="kv"><b>不備</b>'+esc(d[1])+'</div><div class="kv"><b>急ぎの程度</b><span class="urg '+urgClass(d[2])+'">'+d[2]+'</span></div><div class="kv"><b>連絡する先</b>'+esc(d[3])+(vend?'（名簿：'+esc(vend.name)+" "+esc(vend.tel)+"）":"")+'</div><div class="kv"><b>連絡文の下書き</b>お世話になっております。「'+esc(d[1])+'」の件でご連絡しました。様子を見に来ていただけますか。写真も撮ってあります。</div><button class="btn big green" id="defectSave" style="margin-top:10px;width:100%">この内容で記録する</button></div>';document.getElementById("defectSave").addEventListener("click",()=>{S.history.unshift({at:todayStr(),text:"不備「"+d[1]+"」（急ぎ："+d[2]+"）を記録 → "+d[3]+"へ連絡の用意",tag:"不備"});if(d[2]==="大"||d[2]==="中")S.tasks.unshift({id:"t"+Date.now(),title:"「"+d[1]+"」の対応",due:plusDays(d[2]==="大"?0:3),steps:["まず確認："+d[4],"名簿の業者へ連絡する："+d[3],"来てもらう日を決めて、入居者さんへ知らせる","終わったら記録に残す"],kind:"不備"});save();toast("記録しました");go("view-home")})});
+function nowStr(){const d=new Date();return todayStr()+" "+String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0")}
+function gasAlertHTML(){return '<div class="gasalert"><div class="ga-t">⚠ まず、ガス会社へ電話を</div><div>命に関わるおそれがあります。業者さんへの連絡より先に、ガス会社の緊急連絡先へ電話して下さい。火気は使わず、窓を開けて、元栓を閉めて下さい。</div></div>'}
+const VSYN={"電気":["電気"],"電力":["電気"],"水道":["水道","水漏れ","詰まり","排水"],"ガス":["ガス","給湯"],"給湯":["ガス","給湯"],"消防":["消防","設備"],"建築":["建築","リフォーム","壁","雨漏り","防水"],"リフォーム":["建築","リフォーム","壁","雨漏り"],"防水":["防水","雨漏り","壁"],"設備":["設備"],"鍵":["鍵"],"害虫":["害虫","駆除"],"駆除":["害虫","駆除"],"エレベーター":["エレベーター","設備"],"管理":["管理","清掃"],"清掃":["清掃","管理"]};
+function pickVendor(d){
+ const toks=(d[3]||"").split(/[・、]/).map(s=>s.replace(/（.*?）/g,"").replace(/保守会社$/,"").replace(/(工事業者|業者|会社|局)$/,"").trim()).filter(Boolean);
+ const keys=new Set();
+ toks.forEach(t=>{keys.add(t);Object.keys(VSYN).forEach(k=>{if(t===k||t.includes(k)||k.includes(t)){(VSYN[k]||[]).forEach(x=>keys.add(x));keys.add(k)}})});
+ let best=null,bs=0;
+ S.vendors.forEach(v=>{let sc=0;keys.forEach(k=>{if(!k)return;if((v.kind||"").includes(k))sc++;if((v.name||"").includes(k))sc++});if(sc>bs){bs=sc;best=v}});
+ return bs>0?best:null;
+}
+function makeThumb(src,cb){if(!src){cb("");return}const img=new Image();img.onload=()=>{try{const cv=document.createElement("canvas");const sc=Math.min(1,480/Math.max(img.width,img.height));cv.width=img.width*sc;cv.height=img.height*sc;cv.getContext("2d").drawImage(img,0,0,cv.width,cv.height);cb(cv.toDataURL("image/jpeg",0.6))}catch(e){cb("")}};img.onerror=()=>cb("");img.src=src}
+document.addEventListener("click",e=>{const b=e.target.closest("[data-pick]");if(!b)return;capDefect=+b.dataset.pick;const d=DEFECTS[capDefect];const vend=pickVendor(d);const isGas=(d[3]||"").includes("緊急連絡先");
+ const placeOpts=['<option value="共用部">共用部</option>'].concat(S.rooms.map(r=>'<option value="'+esc(r.room)+'">'+esc(r.room)+'</option>')).join("");
+ document.getElementById("defectResult").innerHTML=(isGas?gasAlertHTML():"")
+ +'<div class="card" style="border:2px solid #e53935"><div class="tt">判定の結果</div><div class="kv"><b>不備</b>'+esc(d[1])+'</div><div class="kv"><b>急ぎの程度</b><span class="urg '+urgClass(d[2])+'">'+d[2]+'</span></div><div class="kv"><b>連絡する先</b>'+esc(d[3])+(vend?'（名簿：'+esc(vend.name)+" "+esc(vend.tel)+"）":'（名簿に合う業者がいません。記録のあとで選べます）')+'</div>'
+ +'<label>起きた場所</label><select id="defPlace">'+placeOpts+'</select>'
+ +'<div class="kv"><b>連絡文の下書き</b>お世話になっております。「'+esc(d[1])+'」の件でご連絡しました。様子を見に来ていただけますか。写真も撮ってあります。</div><button class="btn big green" id="defectSave" style="margin-top:10px;width:100%">この内容で記録する</button></div>';
+ document.getElementById("defectSave").addEventListener("click",()=>{
+  const place=document.getElementById("defPlace").value;
+  const rec={id:"d"+Date.now(),at:nowStr(),defectIdx:capDefect,name:d[1],cat:d[0],urg:d[2],contact:d[3],place:place,photo:"",notified:null};
+  S.defects.unshift(rec);
+  makeThumb(capPhoto,function(th){rec.photo=th;save()});
+  S.history.unshift({at:todayStr(),text:"不備「"+d[1]+"」（"+place+"・急ぎ："+d[2]+"）を記録 → "+d[3]+"へ連絡の用意",tag:"不備"});
+  if(d[2]==="大"||d[2]==="中")S.tasks.unshift({id:"t"+Date.now(),title:"「"+d[1]+"」の対応",due:plusDays(d[2]==="大"?0:3),steps:["まず確認："+d[4],"名簿の業者へ連絡する："+d[3],"来てもらう日を決めて、入居者さんへ知らせる","終わったら記録に残す"],kind:"不備"});
+  save();
+  if(d[2]==="大"){
+   let autoHtml="";
+   if(S.autoNotify&&vend){
+    rec.notified={at:nowStr(),vendor:vend.name,method:S.autoMethod,auto:true};
+    S.history.unshift({at:todayStr(),text:"不備「"+d[1]+"」（"+place+"）を "+vend.name+" へ "+S.autoMethod+" で自動で知らせました（試作品のため、実際の送信はしていません）",tag:"業者"});
+    save();
+    autoHtml='<div class="tt">記録しました。急ぎの不備です。</div><div class="tm">担当の業者「'+esc(vend.name)+'」へ、'+esc(S.autoMethod)+'で自動で知らせました。</div><div class="small" style="margin-top:6px">※試作品では実際の送信はされません。本番では、記録した時点で自動で送られます。</div><button class="btn big" data-notify="'+rec.id+'" style="margin-top:12px;width:100%">送信の内容と設定を確認する</button><button class="btn big gray" data-go="view-home" style="margin-top:10px;width:100%">ホームへもどる</button>';
+   }else if(S.autoNotify&&!vend){
+    autoHtml='<div class="tt">記録しました。急ぎの不備です。</div><div class="tm">自動で知らせる設定ですが、名簿に合う業者が選べませんでした。下のボタンから業者を選んで知らせて下さい。</div><button class="btn huge red" data-notify="'+rec.id+'" style="margin-top:12px">🚨 業者を選んで知らせる</button><button class="btn big gray" data-go="view-home" style="margin-top:10px;width:100%">今はしない（ホームへ）</button>';
+   }else{
+    autoHtml='<div class="tt">記録しました。急ぎの不備です。</div><div class="tm">自動送信はオフになっています。下のボタンから、内容を確認して知らせられます。</div><button class="btn huge red" data-notify="'+rec.id+'" style="margin-top:12px">🚨 担当業者へ知らせる</button><button class="btn big gray" data-go="view-home" style="margin-top:10px;width:100%">今はしない（ホームへ）</button>';
+   }
+   document.getElementById("defectResult").innerHTML=(isGas?gasAlertHTML():"")+'<div class="card" style="border:3px solid #e53935">'+autoHtml+'</div>';
+   toast("記録しました");
+  }else{toast("記録しました");go("view-home")}
+ })});
 document.getElementById("invSave").addEventListener("click",()=>{const p=document.getElementById("invPayee").value.trim(),a=+document.getElementById("invAmount").value||0,d=document.getElementById("invDue").value;if(!p||!d){toast("支払い先と期限を入れて下さい");return}S.invoices.unshift({payee:p,amount:a,due:d,paid:false});S.tasks.unshift({id:"t"+Date.now(),title:p+" の支払い確認"+(a?"（"+a.toLocaleString()+"円）":""),due:d,steps:["請求書の金額と期限を確かめる","いつもの方法で支払う","払った印として、領収書か画面を撮って記録に残す","このタスクの「終わりました」を押す"],kind:"支払い"});save();toast("登録しました");go("view-home")});
 document.getElementById("venSave").addEventListener("click",()=>{const n=document.getElementById("venName").value.trim();if(!n){toast("会社名を入れて下さい");return}S.vendors.unshift({name:n,tel:document.getElementById("venTel").value.trim(),kind:document.getElementById("venKind").value.trim(),note:document.getElementById("venNote").value.trim()});save();toast("名簿に登録しました");go("view-vendors")});
 document.getElementById("othSave").addEventListener("click",()=>{S.history.unshift({at:todayStr(),text:"写真を記録："+(document.getElementById("othNote").value.trim()||"メモなし"),tag:"写真"});save();toast("記録しました");go("view-home")});
+
+/* ===== 業者への連絡と自動送信 ===== */
+let curRec=null,notifyMethod="メール",notifyDraft=null;
+function draftText(rec){const u=rec.urg==="大"?"急ぎの対応をお願いできれば助かります。":rec.urg==="中"?"数日以内に見ていただけると助かります。":"お時間のある時に見ていただけると助かります。";return "お世話になっております。大家さん見守りからの連絡です。\n不備の内容：「"+rec.name+"」\n場所："+rec.place+"\n急ぎの程度："+rec.urg+"\n"+u+"写真も撮ってあります。よろしくお願いいたします。"}
+function openNotify(id){curRec=id?S.defects.find(r=>r.id===id)||null:null;notifyDraft=null;notifyMethod=(curRec&&curRec.notified)?curRec.notified.method:(S.autoMethod||"メール");renderNotify();go("view-notify")}
+function renderNotify(){
+ const el=document.getElementById("notifyBody");
+ let html='<div class="card"><div class="tt">⚙️ 自動送信の設定</div><div class="tm">急ぎの程度が「大」の不備を記録すると、担当の業者さんへ自動で知らせる設定です。</div>'
+ +'<div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap"><button class="chip'+(S.autoNotify?" sel":"")+'" data-auto="on" style="font-size:16.5px;padding:11px 18px">自動で知らせる：オン</button><button class="chip'+(!S.autoNotify?" sel":"")+'" data-auto="off" style="font-size:16.5px;padding:11px 18px">オフ</button></div>'
+ +'<label>自動で送る方法</label><div style="margin-top:6px"><button class="chip'+(S.autoMethod==="メール"?" sel":"")+'" data-amethod="メール">✉️ メール</button><button class="chip'+(S.autoMethod==="LINE"?" sel":"")+'" data-amethod="LINE">💬 LINE</button></div>'
+ +'<div class="small" style="margin-top:8px">※試作品では実際の送信はされません。本番では、記録した時点で自動で送られます（メールは事業用メールから、LINEは公式アカウントから送ります）。</div></div>';
+ const rec=curRec;
+ if(!rec){html+='<div class="card"><div class="tt">送信先の確認</div><div class="tm">「不備の記録」から不備を選ぶと、ここで送信先と、送られる内容が確認できます。</div></div>';el.innerHTML=html;bindNotify();return}
+ const d=DEFECTS[rec.defectIdx]||[rec.cat,rec.name,rec.urg,rec.contact,""];
+ const isGas=(rec.contact||"").includes("緊急連絡先");
+ if(isGas)html+=gasAlertHTML();
+ if(rec.urg==="大")html+='<div class="card" style="border:3px solid #e53935;background:#fff5f5"><div class="tt" style="color:#c62828">🚨 急ぎの不備です</div><div class="tm">'+(S.autoNotify?"自動送信はオンです。記録した時点で、担当の業者さんへ自動で知らせます。":"自動送信はオフです。下のボタンから知らせられます。")+'</div></div>';
+ if(rec.photo)html+='<img class="photoPrev" style="display:block" src="'+rec.photo+'" alt="不備の写真">';
+ html+='<div class="card"><div class="tt">'+esc(rec.name)+'</div><div class="kv"><b>場所</b>'+esc(rec.place)+'</div><div class="kv"><b>急ぎの程度</b><span class="urg '+urgClass(rec.urg)+'">'+rec.urg+'</span></div><div class="kv"><b>記録した日時</b>'+esc(rec.at)+'</div><div class="kv"><b>まず確認</b>'+esc(d[4])+'</div></div>';
+ if(rec.notified)html+='<div class="card" style="border:2px solid #2e9e4f"><div class="tt">✅ 知らせ済みです</div><div class="tm">'+esc(rec.notified.at)+" に "+esc(rec.notified.vendor)+" へ "+esc(rec.notified.method)+" で"+(rec.notified.auto?"自動で":"")+'知らせました。もう一度送ることもできます。</div></div>';
+ const sug=pickVendor(d);
+ html+='<div class="card"><div class="tt">送信先の確認</div>'
+ +(sug?'<div class="tm">不備の種類から、名簿の「'+esc(sug.name)+'」が担当として選ばれています。変える時は下で選んで下さい。</div>':'<div class="tm" style="color:#c62828;font-weight:700">名簿に合う業者が自動で選べませんでした。下で業者を選んで下さい。</div>')
+ +'<label>業者</label><select id="nfVendor">'+S.vendors.map((v,i)=>'<option value="'+i+'"'+(sug&&v===sug?" selected":"")+'>'+esc(v.name)+'（'+esc(v.kind||"")+'）</option>').join("")+'</select>'
+ +'<label>送り方</label><div style="margin-top:6px"><button class="chip'+(notifyMethod==="メール"?" sel":"")+'" data-method="メール">✉️ メールで送る</button><button class="chip'+(notifyMethod==="LINE"?" sel":"")+'" data-method="LINE">💬 LINEで送る</button></div>'
+ +'<label>送られる内容（直せます）</label><textarea id="nfText" rows="7"></textarea>'
+ +(rec.urg==="大"?'<button class="btn huge red" id="nfSend" style="margin-top:14px">🚨 この内容で今すぐ知らせる</button>':'<button class="btn big green" id="nfSend" style="margin-top:14px;width:100%">この内容で知らせる</button>')
+ +'<div class="small" style="margin-top:10px">ボタンを押すと、知らせた記録が「やり取りの記録」に残ります。<br>※試作品では実際の送信はされません。本番では自動で送られます。</div></div>';
+ el.innerHTML=html;
+ document.getElementById("nfText").value=notifyDraft!=null?notifyDraft:draftText(rec);
+ bindNotify();
+}
+function bindNotify(){
+ document.querySelectorAll("[data-auto]").forEach(b=>b.addEventListener("click",()=>{const ta=document.getElementById("nfText");if(ta)notifyDraft=ta.value;S.autoNotify=b.dataset.auto==="on";save();renderNotify();toast(S.autoNotify?"自動で知らせる設定にしました":"自動送信をオフにしました")}));
+ document.querySelectorAll("[data-amethod]").forEach(b=>b.addEventListener("click",()=>{const ta=document.getElementById("nfText");if(ta)notifyDraft=ta.value;S.autoMethod=b.dataset.amethod;save();renderNotify()}));
+ document.querySelectorAll("[data-method]").forEach(b=>b.addEventListener("click",()=>{const ta=document.getElementById("nfText");if(ta)notifyDraft=ta.value;notifyMethod=b.dataset.method;renderNotify()}));
+ const sb=document.getElementById("nfSend");if(sb)sb.addEventListener("click",sendNotify);
+}
+function sendNotify(){const rec=curRec;if(!rec)return;const sel=document.getElementById("nfVendor");if(!sel||!S.vendors.length){toast("業者が名簿にありません");return}const v=S.vendors[+sel.value];const text=document.getElementById("nfText").value.trim();rec.notified={at:nowStr(),vendor:v.name,method:notifyMethod,auto:false};S.history.unshift({at:todayStr(),text:"不備「"+rec.name+"」（"+rec.place+"）を "+v.name+" へ "+notifyMethod+" で知らせました："+(text.length>100?text.slice(0,100)+"…":text),tag:"業者"});save();toast("知らせた記録を残しました");go("view-history")}
+document.addEventListener("click",e=>{const b=e.target.closest("[data-notify]");if(b){openNotify(b.dataset.notify);return}const s=e.target.closest("[data-autoset]");if(s)openNotify(null)});
 
 /* ===== 各ページの表示 ===== */
 function render(){
@@ -411,6 +516,7 @@ function render(){
  document.getElementById("keyList").innerHTML=S.keys.map(k=>'<div class="card"><div class="tt">🔑 '+esc(k.room)+'</div><div class="kv"><b>本数</b>'+esc(k.count)+'</div><div class="kv"><b>合鍵の場所</b>'+esc(k.place)+'</div>'+(k.note?'<div class="kv"><b>メモ</b>'+esc(k.note)+'</div>':"")+'</div>').join("");
  document.getElementById("invoiceList").innerHTML=S.invoices.length?S.invoices.map((v,i)=>'<div class="card"><div class="tt">🧾 '+esc(v.payee)+'</div><div class="kv"><b>金額</b>'+(v.amount?v.amount.toLocaleString()+"円":"―")+'</div><div class="kv"><b>期限</b>'+esc(v.due)+(v.due<todayStr()?' <span class="urg dai">過ぎています</span>':"")+'</div><div class="kv"><b>状態</b>'+(v.paid?"払いました":"まだ払っていません")+'</div>'+(v.paid?"":'<button class="btn green" data-paid="'+i+'" style="margin-top:8px">払いました</button>')+'</div>').join(""):'<div class="card"><div class="tt">請求書はありません</div></div>';
  document.getElementById("historyList").innerHTML=S.history.map(h=>'<div class="card"><div class="tm">'+esc(h.at)+" ・ "+esc(h.tag)+'</div><div class="tt" style="font-size:16px">'+esc(h.text)+'</div></div>').join("");
+ document.getElementById("recordList").innerHTML=S.defects.length?S.defects.map(r=>'<div class="card"><div class="tm">'+esc(r.at)+'</div><div class="tt">'+esc(r.name)+'</div><div class="kv"><b>場所</b>'+esc(r.place)+'　<b>急ぎ</b><span class="urg '+urgClass(r.urg)+'">'+r.urg+'</span></div><div class="kv"><b>状態</b>'+(r.notified?esc(r.notified.vendor)+"へ"+esc(r.notified.method)+"で"+(r.notified.auto?"自動で":"")+"知らせ済み":"まだ知らせていません")+'</div><button class="btn '+(r.urg==="大"?"red":"")+'" data-notify="'+r.id+'" style="margin-top:8px">'+(r.notified?"内容と設定を確認":(r.urg==="大"?"🚨 送信の確認":"詳しく見る・業者へ知らせる"))+'</button></div>').join(""):'<div class="card"><div class="tt">まだ記録した不備はありません</div><div class="tm">「まず、撮る」から不備の写真を撮ると、ここに残ります。</div></div>';
  const od=S.tasks.filter(taskOverdue).length;
  document.getElementById("familyBody").innerHTML='<div class="card"><div class="tt">いまの様子</div><div class="kv"><b>未完了の事</b>'+S.tasks.length+'件'+(od?"（うち期限切れ "+od+"件）":"")+'</div><div class="kv"><b>新しい連絡</b>'+Object.values(S.chats).reduce((a,c)=>a+(c.unread||0),0)+'件</div></div>'+S.history.slice(0,5).map(h=>'<div class="card"><div class="tm">'+esc(h.at)+" ・ "+esc(h.tag)+'</div><div class="tt" style="font-size:16px">'+esc(h.text)+'</div></div>').join("");
  document.getElementById("roomList").innerHTML=S.rooms.map(r=>'<div class="card"><div class="tt">🏠 '+esc(r.room)+'</div><div class="kv"><b>状態</b>'+esc(r.name)+'</div>'+(r.note?'<div class="kv"><b>メモ</b>'+esc(r.note)+'</div>':"")+'</div>').join("");
