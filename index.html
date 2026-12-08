@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>大家さん見守り</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0}
+body{font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans","Noto Sans JP",sans-serif;background:#f2f5f9;color:#1c2733;font-size:17px;line-height:1.55}
+#app{max-width:480px;margin:0 auto;min-height:100vh;background:#f2f5f9;position:relative}
+.view{display:none;padding:14px 14px 110px}
+.view.active{display:block}
+h1{font-size:20px;margin:4px 0 12px}
+h2{font-size:18px;margin:18px 0 8px}
+.hero{width:100%;border:3px solid #fff;border-radius:20px;padding:18px 14px 14px;background:linear-gradient(135deg,#ff8a3d,#ff5252);color:#fff;box-shadow:0 8px 18px rgba(255,82,82,.35);cursor:pointer;text-align:center}
+.hero .cam{font-size:52px;line-height:1}
+.hero .big{font-size:27px;font-weight:800;margin-top:4px}
+.hero .sub{font-size:15px;margin-top:4px;line-height:1.55}
+.chatbtn{width:100%;margin-top:12px;border:3px solid #fff;border-radius:20px;padding:13px 14px;background:linear-gradient(135deg,#2bd46b,#06b84d);color:#fff;box-shadow:0 8px 18px rgba(6,184,77,.3);cursor:pointer;display:flex;align-items:center;gap:12px;text-align:left}
+.chatbtn .t{flex:1}
+.chatbtn .t b{font-size:19px;display:block}
+.chatbtn .t span{font-size:13.5px}
+.badge{display:inline-block;background:#e53935;color:#fff;border-radius:999px;padding:2px 10px;font-size:13px;font-weight:700;white-space:nowrap}
+.notice{margin-top:16px;background:#fff;border:2px solid #dde5ee;border-radius:16px;padding:13px}
+.notice h2{margin:0;font-size:18px}
+.task{background:#f7fafd;border:1px solid #dde5ee;border-left:7px solid #fb8c00;border-radius:12px;padding:12px;margin-top:10px}
+.task.overdue{border-left-color:#e53935;background:#fff5f5}
+.task .tt{font-size:17.5px;font-weight:700;line-height:1.45}
+.task .tm{font-size:13.5px;color:#5b6b7c;margin-top:3px}
+.btn{display:inline-block;border:none;border-radius:999px;padding:9px 18px;font-size:15.5px;font-weight:700;cursor:pointer;color:#fff;background:#1976d2}
+.btn.gray{background:#607d8b}
+.btn.green{background:#2e9e4f}
+.btn.red{background:#e53935}
+.btn.big{font-size:18px;padding:13px 22px}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:10px}
+.tile{border:2px solid #fff;border-radius:16px;padding:12px 2px 9px;color:#fff;cursor:pointer;text-align:center;box-shadow:0 5px 12px rgba(0,0,0,.18)}
+.tile .ic{font-size:30px;line-height:1.15}
+.tile .lb{font-size:12.5px;font-weight:700;margin-top:3px}
+.backbar{position:fixed;left:0;right:0;bottom:0;padding:10px 14px calc(10px + env(safe-area-inset-bottom));background:rgba(242,245,249,.96);z-index:50}
+.backbtn{max-width:452px;margin:0 auto;display:block;width:100%;border:3px solid #fff;border-radius:18px;padding:15px;background:linear-gradient(135deg,#ffa726,#fb8c00);color:#fff;box-shadow:0 7px 16px rgba(251,140,0,.35);cursor:pointer;font-size:21px;font-weight:800}
+.card{background:#fff;border:1px solid #dde5ee;border-radius:14px;padding:13px;margin-top:10px}
+.card .tt{font-size:17.5px;font-weight:700}
+.card .tm{font-size:14px;color:#5b6b7c;margin-top:3px}
+input[type=text],input[type=tel],input[type=date],input[type=number],textarea,select{width:100%;font-size:17px;padding:11px;border:2px solid #c3d0de;border-radius:10px;margin-top:6px;background:#fff}
+label{font-size:14.5px;font-weight:700;display:block;margin-top:12px}
+.chip{display:inline-block;border:2px solid #c3d0de;border-radius:999px;padding:8px 14px;margin:4px 4px 0 0;font-size:15px;cursor:pointer;background:#fff}
+.chip.sel{background:#1976d2;color:#fff;border-color:#1976d2}
+.urg{font-weight:800}
+.urg.dai{color:#e53935}.urg.chu{color:#ef6c00}.urg.sho{color:#2e7d32}
+.msg{max-width:85%;padding:10px 13px;border-radius:16px;margin-top:9px;font-size:16px;line-height:1.5;white-space:pre-wrap}
+.msg.in{background:#fff;border:1px solid #dde5ee;margin-right:auto;border-bottom-left-radius:4px}
+.msg.out{background:#c8f2d0;margin-left:auto;border-bottom-right-radius:4px}
+.msg .who{font-size:12px;color:#5b6b7c;display:block;margin-bottom:3px}
+.photoPrev{width:100%;border-radius:14px;margin-top:10px;display:none}
+.kv{font-size:15px;margin-top:6px}
+.kv b{display:inline-block;min-width:92px;color:#40536a}
+.small{font-size:13.5px;color:#5b6b7c}
+.steps{font-size:17px;line-height:1.7;padding-left:22px}
+.steps li{margin-top:8px}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:96px;background:#263238;color:#fff;padding:11px 18px;border-radius:999px;font-size:15px;z-index:99;display:none;box-shadow:0 6px 16px rgba(0,0,0,.3)}
+.secttl{font-size:16px;font-weight:800;margin-top:18px}
+</style>
+</head>
+<body>
+<div id="app">
+
+<!-- ホーム -->
+<section class="view active" id="view-home">
+  <h1>大家さん見守り</h1>
+  <button class="hero" id="heroBtn">
+    <div class="cam">📷</div>
+    <div class="big">まず、撮る</div>
+    <div class="sub">不備も 請求書も 業者さんの名刺も<br>写真で大丈夫です</div>
+  </button>
+  <input type="file" id="photoInput" accept="image/*" style="display:none">
+
+  <button class="chatbtn" data-go="view-chat">
+    <div style="font-size:36px">💬</div>
+    <div class="t"><b>入居者さんとのチャット</b><span id="chatLatest">新しい連絡はありません</span></div>
+    <span class="badge" id="chatBadge" style="display:none"></span>
+  </button>
+
+  <div class="notice">
+    <h2>お知らせ <span class="badge" id="taskBadge"></span></h2>
+    <div id="taskList"></div>
+    <div class="small" style="margin-top:10px">終わった事は、ここから消えます。終わっていない事だけが残ります。</div>
+  </div>
+
+  <div class="secttl">その他の機能</div>
+  <div class="grid" id="tileGrid"></div>
+</section>
+
+<!-- チャット一覧 -->
+<section class="view" id="view-chat">
+  <h1>入居者さんとのチャット</h1>
+  <div class="small">入口はLINEです。この画面は試作品の中のチャットです。返信は、メイン対応者だけが送れます。</div>
+  <div id="chatList"></div>
+</section>
+
+<!-- チャットの部屋 -->
+<section class="view" id="view-chatroom">
+  <h1 id="chatRoomTitle">チャット</h1>
+  <div id="chatMsgs"></div>
+  <label>返信の下書き（AIが用意します）</label>
+  <textarea id="chatDraft" rows="3"></textarea>
+  <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap">
+    <button class="btn gray" id="draftBtn">下書きを作る</button>
+    <button class="btn green" id="sendBtn">この内容で送る</button>
+  </div>
+  <div class="small" style="margin-top:8px">送った内容は「やり取り記録」に残ります。</div>
+</section>
+
+<!-- 撮る・振り分け -->
+<section class="view" id="view-capture">
+  <h1>写真を撮りました</h1>
+  <img class="photoPrev" id="capPrev" alt="撮った写真">
+  <div class="secttl">これは、どの写真ですか？</div>
+  <div id="capKinds">
+    <button class="btn big red" data-kind="defect" style="margin:4px 4px 0 0">🔧 不備の写真</button>
+    <button class="btn big" data-kind="invoice" style="margin:4px 4px 0 0;background:#00838f">🧾 請求書</button>
+    <button class="btn big" data-kind="vendor" style="margin:4px 4px 0 0;background:#1565c0">🏢 名刺・業者</button>
+    <button class="btn big gray" data-kind="other" style="margin:4px 4px 0 0">📁 その他</button>
+  </div>
+
+  <div id="capDefect" style="display:none">
+    <div class="secttl">どの不備に近いですか？</div>
+    <input type="text" id="defectSearch" placeholder="例：水漏れ、停電、ひび">
+    <div id="defectPick"></div>
+    <div id="defectResult"></div>
+  </div>
+
+  <div id="capInvoice" style="display:none">
+    <label>支払い先</label><input type="text" id="invPayee" placeholder="例：東京電力">
+    <label>金額（円）</label><input type="number" id="invAmount" placeholder="例：3200">
+    <label>支払いの期限</label><input type="date" id="invDue">
+    <button class="btn big green" id="invSave" style="margin-top:14px">請求書として登録する</button>
+    <div class="small" style="margin-top:8px">登録すると、支払いのタスクが「お知らせ」に出ます。※試作品では、文字の自動読み取りは次の段階で繋ぎます。今は写真を見ながら入れて下さい。</div>
+  </div>
+
+  <div id="capVendor" style="display:none">
+    <label>会社名</label><input type="text" id="venName" placeholder="例：山田電気工事">
+    <label>電話番号</label><input type="tel" id="venTel" placeholder="例：0557-00-0000">
+    <label>得意な仕事</label><input type="text" id="venKind" placeholder="例：共用部の電気">
+    <label>メモ（休みの日など）</label><input type="text" id="venNote" placeholder="例：日曜は休み">
+    <button class="btn big green" id="venSave" style="margin-top:14px">業者名簿に登録する</button>
+    <div class="small" style="margin-top:8px">※試作品では、名刺の自動読み取りは次の段階で繋ぎます。</div>
+  </div>
+
+  <div id="capOther" style="display:none">
+    <label>メモ</label><input type="text" id="othNote" placeholder="何の写真か、一言">
+    <button class="btn big green" id="othSave" style="margin-top:14px">記録に残す</button>
+  </div>
+</section>
+
+<!-- タスクの手順 -->
+<section class="view" id="view-manual">
+  <h1 id="manualTitle">手順</h1>
+  <div class="card"><div class="tm" id="manualDue"></div><ol class="steps" id="manualSteps"></ol></div>
+  <button class="btn big green" id="manualDone" style="margin-top:16px;width:100%">✓ 終わりました</button>
+  <div class="small" style="margin-top:8px">終わると、このタスクは「お知らせ」から消えて、記録に残ります。</div>
+</section>
+
+<!-- 業者名簿 -->
+<section class="view" id="view-vendors">
+  <h1>業者名簿</h1>
+  <div id="vendorList"></div>
+  <button class="btn big" id="vendorAdd" style="margin-top:14px;width:100%">📷 名刺を撮って追加する</button>
+</section>
+
+<!-- 不備の一覧 -->
+<section class="view" id="view-defects">
+  <h1>不備の一覧</h1>
+  <div class="small">写真の判定も、この一覧に当てはめて出します。一覧でも、判定の結果でも、同じ内容を確認できます。</div>
+  <input type="text" id="defectListSearch" placeholder="探す：例 水漏れ、ガス、鍵">
+  <div id="defectList"></div>
+</section>
+
+<!-- 鍵の台帳 -->
+<section class="view" id="view-keys">
+  <h1>鍵の台帳</h1>
+  <div id="keyList"></div>
+</section>
+
+<!-- 請求書 -->
+<section class="view" id="view-invoices">
+  <h1>請求書の一覧</h1>
+  <div id="invoiceList"></div>
+  <button class="btn big" id="invoiceAdd" style="margin-top:14px;width:100%;background:#00838f">📷 請求書を撮って追加する</button>
+</section>
+
+<!-- やり取り記録 -->
+<section class="view" id="view-history">
+  <h1>やり取りの記録</h1>
+  <div class="small">どの不備を、どの業者に、いつ連絡して、どうなったか。家族もここで確認できます。</div>
+  <div id="historyList"></div>
+</section>
+
+<!-- 家族の見守り -->
+<section class="view" id="view-family">
+  <h1>家族の見守り</h1>
+  <div class="small">遠方にいる家族が見る画面です。見るだけで、返信は送れません。</div>
+  <div id="familyBody"></div>
+</section>
+
+<!-- 部屋の一覧 -->
+<section class="view" id="view-rooms">
+  <h1>部屋の一覧</h1>
+  <div id="roomList"></div>
+</section>
+
+<!-- 設定 -->
+<section class="view" id="view-settings">
+  <h1>設定</h1>
+  <div class="card"><div class="tt">対応者の役割</div>
+    <div class="kv"><b>メイン対応者</b> 犬塚さん（返信を送れます）</div>
+    <div class="kv"><b>サブ対応者</b> 未設定（メインが返信しない時に代われます）</div>
+    <div class="kv"><b>見るだけ</b> お母様・家族（返信ボタンは出ません）</div>
+  </div>
+  <div class="card"><div class="tt">この試作品について</div>
+    <div class="tm">画面と記録の動きを確認する試作品です。写真の自動読み取り、AIの判定、LINEとの本物の連携は、次の段階で繋ぎます。記録はこの端末の中に保存されます。</div>
+  </div>
+  <button class="btn red" id="resetBtn" style="margin-top:14px">試作品の記録を全部消す</button>
+</section>
+
+</div>
+<div class="backbar" id="backbar" style="display:none"><button class="backbtn" id="backBtn">← ホームへ もどる</button></div>
+<div class="toast" id="toast"></div>
+<script>
+"use strict";
+const DEFECTS=[
+["共用部の電気","共用部全体の停電","大","電気工事業者・電力会社","まず支払い忘れとブレーカーを確認"],
+["共用部の電気","共用灯の一部が点かない","小","電気工事業者","球切れか器具の故障かを確認"],
+["共用部の電気","ブレーカーが何度も落ちる","中","電気工事業者","漏電の可能性。落ちる回路を記録"],
+["給水・排水","水漏れ（天井・壁のシミ、滴り）","大","水道工事業者","元栓の場所を確認し、漏れている場所を撮る"],
+["給水・排水","断水・水が出ない","大","水道工事業者・水道局","他の部屋も同じか、支払いと工事の通知を確認"],
+["給水・排水","排水の詰まり・逆流","中","水道工事業者","詰まっている場所（台所・風呂・トイレ）を確認"],
+["給水・排水","貯水槽・ポンプの異常音・停止","中","設備業者","異音の録音、エラーランプの写真。貯水槽清掃は年1回が法定"],
+["給水・排水","水道メーター周辺の漏水","中","水道工事業者","メーターの数字を写真で記録"],
+["ガス・給湯","ガスのにおい","大","ガス会社（緊急連絡先）","火気厳禁。窓を開け、元栓を閉める。アプリより先にガス会社へ電話"],
+["ガス・給湯","給湯器の故障・お湯が出ない","中","ガス業者・設備業者","エラーの番号を写真で記録"],
+["消防・安全設備","火災報知器の誤作動・鳴り止まない","大","消防設備業者","鳴っている場所を確認。消防設備点検は年2回が法定"],
+["消防・安全設備","消火器の期限切れ・破損","中","消防設備業者","設置場所ごとの期限を写真で記録。点検は年2回"],
+["消防・安全設備","非常灯・誘導灯が点かない","中","電気工事・消防設備業者","停電時に点くかを確認"],
+["消防・安全設備","避難器具・避難はしごの不具合","中","消防設備業者","設置場所の写真"],
+["建物の構造・外装","壁のひび割れ","中","建築・リフォーム業者","ひびの長さと幅を定規と一緒に撮影し、過去の写真と比べる"],
+["建物の構造・外装","外壁タイルの浮き・剥がれ","大","建築業者","落下の危険がある場所の下を通行止めにできるか"],
+["建物の構造・外装","雨漏り","中","防水・建築業者","雨の日にだけ出るか、場所と広がりを記録"],
+["建物の構造・外装","屋上・ベランダの防水の劣化、水たまり","小","防水業者","水たまりの場所を撮影"],
+["建物の構造・外装","手すり・フェンスのぐらつき、サビ","中","建築・金物業者","ぐらつく場所を動画でも記録"],
+["共用部の設備","インターホン・オートロックの故障","中","電気工事・設備業者","全部屋か1部屋だけかを確認"],
+["共用部の設備","共用廊下・階段の破損","中","建築業者","破損場所の写真"],
+["共用部の設備","ゴミ置き場の破損、不法投棄","小","管理・清掃業者","投棄物の写真（個人が分かる物は撮らない）"],
+["共用部の設備","駐輪場・駐車場のライン消え","小","管理業者","全体の写真"],
+["共用部の設備","宅配ボックスの故障","小","設備業者","エラーの表示を撮影"],
+["共用部の設備","エレベーターの停止・異音","大","エレベーター保守会社","閉じ込めの有無を最優先で確認。定期検査が法定"],
+["各部屋の設備","エアコンの故障・水漏れ","中","電気・設備業者","エラーの番号、室内機からの水漏れかを確認"],
+["各部屋の設備","換気扇・レンジフードの異音、回らない","小","電気工事業者","異音を録音"],
+["各部屋の設備","ドア・鍵の不具合","中","鍵・建築業者","鍵の種類を撮影"],
+["各部屋の設備","窓・サッシの不具合、結露がひどい","小","建築業者","結露の範囲を撮影"],
+["各部屋の設備","トイレの水が止まらない・流れない","中","水道工事業者","止水栓の場所を確認"],
+["その他","台風・大雪のあとの被害","中","建築業者","被害箇所を広く撮る。保険の対象かを確認"],
+["その他","害虫・ハチの巣","中","害虫駆除業者","巣の場所と大きさを離れて撮影"],
+["その他","騒音・共用部のマナー問題","小","（まず記録）","日時と内容を記録に残す。業者ではなく記録と話し合いの対象"],
+["その他","敷地内の不審物・不法駐車","小","（記録のうえ必要なら警察）","写真と日時を記録"]
+];
+const LSKEY="oyaMimamoriV1";
+function todayStr(){const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
+function plusDays(n){const d=new Date();d.setDate(d.getDate()+n);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
+function seed(){return {
+ tasks:[
+  {id:"t1",title:"共用部の電気代の支払い確認",due:plusDays(2),steps:["請求書の金額と期限を確かめる","いつもの方法で支払う","払った印として、領収書か画面を撮って記録に残す","このタスクの「終わりました」を押す"],kind:"支払い"},
+  {id:"t2",title:"今月の ひと回り点検（5か所を撮る）",due:plusDays(5),steps:["撮る場所の確認：①入口の共用灯 ②階段の手すり ③ゴミ置き場 ④外壁 ⑤貯水槽まわり","1か所ずつ写真を撮る","気になる所は、その場でもう1枚撮る","撮り終えたら「終わりました」を押す"],kind:"点検"},
+  {id:"t3",title:"消火器の期限の確認",due:plusDays(12),steps:["消火器の場所へ行く（入口と各階）","期限の書いてある所を撮る","期限が過ぎていたら、記録に残して業者へ連絡する"],kind:"点検"}],
+ vendors:[
+  {name:"山田電気工事",tel:"0557-00-0000",kind:"共用部の電気",note:"日曜は休み"},
+  {name:"熱海水道サービス",tel:"0557-00-0001",kind:"水漏れ・詰まり",note:"夜間も対応"},
+  {name:"佐藤リフォーム",tel:"0557-00-0002",kind:"壁・雨漏り",note:"見積もり無料"}],
+ invoices:[
+  {payee:"（例）東京電力エナジーパートナー",amount:3200,due:plusDays(2),paid:false}],
+ keys:[
+  {room:"101号室",count:"鍵 2本",place:"合鍵は金庫の中",note:""},
+  {room:"102号室",count:"鍵 2本",place:"合鍵は金庫の中",note:""},
+  {room:"201号室",count:"鍵 2本",place:"合鍵は金庫の中",note:"前の入居者さんの退去時に鍵を交換済み"},
+  {room:"202号室",count:"鍵 1本",place:"合鍵は金庫の中",note:""}],
+ rooms:[
+  {room:"101号室",name:"入居中",note:""},{room:"102号室",name:"入居中",note:""},
+  {room:"201号室",name:"入居中",note:""},{room:"202号室",name:"空き室",note:""}],
+ chats:{r201:{room:"201号室",unread:1,msgs:[
+   {who:"201号室",dir:"in",text:"すみません、お湯が出なくなってしまいました。",at:"今日 19:40"},
+   {who:"システム",dir:"in",text:"不備の一覧では「給湯器の故障」に当たります。急ぎの程度は中です。まず給湯器のエラーの番号を撮って送って下さい。",at:"今日 19:41"}]}},
+ history:[
+  {at:plusDays(-20),text:"共用部の停電 → 電力会社へ連絡 → 支払い忘れと判明し、その日に復旧",tag:"不備"},
+  {at:plusDays(-6),text:"ゴミ置き場の扉の破損 → 佐藤リフォームへ連絡 → 修理完了",tag:"業者"}]
+}}
+let S;
+try{S=JSON.parse(localStorage.getItem(LSKEY))||seed()}catch(e){S=seed()}
+function save(){try{localStorage.setItem(LSKEY,JSON.stringify(S))}catch(e){}}
+function toast(t){const el=document.getElementById("toast");el.textContent=t;el.style.display="block";setTimeout(()=>el.style.display="none",2400)}
+function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))}
+/* ===== 画面の移動 ===== */
+const TILES=[
+ ["view-vendors","🏢","業者名簿","linear-gradient(135deg,#42a5f5,#1565c0)"],
+ ["view-defects","⚠️","不備の一覧","linear-gradient(135deg,#ab47bc,#6a1b9a)"],
+ ["view-keys","🔑","鍵の台帳","linear-gradient(135deg,#ffca28,#f57f17)"],
+ ["view-invoices","🧾","請求書","linear-gradient(135deg,#26c6da,#00838f)"],
+ ["view-history","💬","やり取り記録","linear-gradient(135deg,#ec407a,#ad1457)"],
+ ["view-family","💚","家族の見守り","linear-gradient(135deg,#66bb6a,#2e7d32)"],
+ ["view-rooms","🏠","部屋の一覧","linear-gradient(135deg,#ffa726,#e65100)"],
+ ["view-settings","⚙️","設定","linear-gradient(135deg,#7e57c2,#4527a0)"]];
+let curView="view-home";
+function go(id){document.querySelectorAll(".view").forEach(v=>v.classList.remove("active"));document.getElementById(id).classList.add("active");curView=id;document.getElementById("backbar").style.display=(id==="view-home")?"none":"block";window.scrollTo(0,0);render()}
+document.getElementById("backBtn").addEventListener("click",()=>go("view-home"));
+document.addEventListener("click",e=>{const t=e.target.closest("[data-go]");if(t)go(t.dataset.go)});
+let tsX=0,tsY=0;
+document.addEventListener("touchstart",e=>{tsX=e.touches[0].clientX;tsY=e.touches[0].clientY},{passive:true});
+document.addEventListener("touchend",e=>{if(curView==="view-home")return;const dx=e.changedTouches[0].clientX-tsX,dy=e.changedTouches[0].clientY-tsY;if(Math.abs(dx)>70&&Math.abs(dy)<Math.abs(dx)*0.6)go("view-home")},{passive:true});
+document.getElementById("tileGrid").innerHTML=TILES.map(t=>'<button class="tile" data-go="'+t[0]+'" style="background:'+t[3]+'"><div class="ic">'+t[1]+'</div><div class="lb">'+t[2]+'</div></button>').join("");
+
+/* ===== お知らせ（タスク） ===== */
+let curTask=null;
+function taskOverdue(t){return t.due<todayStr()}
+function renderTasks(){
+ const list=[...S.tasks].sort((a,b)=>(taskOverdue(b)-taskOverdue(a))||a.due.localeCompare(b.due));
+ document.getElementById("taskBadge").textContent=S.tasks.length?("未完了 "+S.tasks.length+"件"):"";
+ document.getElementById("taskList").innerHTML=list.length?list.map(t=>'<div class="task'+(taskOverdue(t)?" overdue":"")+'"><div class="tt">'+esc(t.title)+'</div><div class="tm">'+(taskOverdue(t)?"⚠ 期限を過ぎています。":"期限は "+t.due)+"（"+esc(t.kind)+"）</div>"+'<button class="btn" data-task="'+t.id+'" style="margin-top:8px">手順を見る</button></div>').join(""):'<div class="card"><div class="tt">🎉 未完了の事はありません</div></div>';
+}
+document.addEventListener("click",e=>{const b=e.target.closest("[data-task]");if(!b)return;curTask=S.tasks.find(t=>t.id===b.dataset.task);if(!curTask)return;document.getElementById("manualTitle").textContent=curTask.title;document.getElementById("manualDue").textContent="期限："+curTask.due+(taskOverdue(curTask)?"（過ぎています）":"");document.getElementById("manualSteps").innerHTML=curTask.steps.map(s=>"<li>"+esc(s)+"</li>").join("");go("view-manual")});
+document.getElementById("manualDone").addEventListener("click",()=>{if(!curTask)return;S.tasks=S.tasks.filter(t=>t.id!==curTask.id);S.history.unshift({at:todayStr(),text:curTask.title+" → 完了",tag:"タスク"});save();curTask=null;toast("終わりました。お疲れさまでした");go("view-home")});
+
+/* ===== チャット ===== */
+let curChat=null;
+function renderChatHome(){
+ let unread=0,latest="";
+ Object.values(S.chats).forEach(c=>{unread+=c.unread||0;if(c.msgs.length)latest=c.room+"："+c.msgs[c.msgs.length-1].text});
+ const b=document.getElementById("chatBadge");b.style.display=unread?"inline-block":"none";b.textContent="新しい連絡 "+unread+"件";
+ document.getElementById("chatLatest").textContent=latest||"新しい連絡はありません";
+ document.getElementById("chatList").innerHTML=Object.keys(S.chats).map(k=>{const c=S.chats[k];const last=c.msgs[c.msgs.length-1];return '<div class="card" data-chat="'+k+'" style="cursor:pointer"><div class="tt">'+esc(c.room)+(c.unread?' <span class="badge">新しい連絡 '+c.unread+'件</span>':"")+'</div><div class="tm">'+esc(last?last.text:"")+'</div></div>'}).join("");
+}
+document.addEventListener("click",e=>{const c=e.target.closest("[data-chat]");if(!c)return;curChat=c.dataset.chat;S.chats[curChat].unread=0;save();document.getElementById("chatRoomTitle").textContent=S.chats[curChat].room+" とのチャット";document.getElementById("chatDraft").value="";go("view-chatroom")});
+function renderChatRoom(){if(!curChat)return;document.getElementById("chatMsgs").innerHTML=S.chats[curChat].msgs.map(m=>'<div class="msg '+(m.dir==="out"?"out":"in")+'"><span class="who">'+esc(m.who)+" ・ "+esc(m.at)+'</span>'+esc(m.text)+'</div>').join("")}
+document.getElementById("draftBtn").addEventListener("click",()=>{document.getElementById("chatDraft").value="ご連絡ありがとうございます。確認しました。本日中に様子を見に伺います。ご不便をおかけして申し訳ありません。"});
+document.getElementById("sendBtn").addEventListener("click",()=>{if(!curChat)return;const v=document.getElementById("chatDraft").value.trim();if(!v){toast("下書きが空です");return}S.chats[curChat].msgs.push({who:"メイン対応者（犬塚さん）",dir:"out",text:v,at:"今"});S.history.unshift({at:todayStr(),text:S.chats[curChat].room+"へ返信：「"+v.slice(0,40)+"…」",tag:"チャット"});save();document.getElementById("chatDraft").value="";toast("送りました");render()});
+
+/* ===== 撮る ===== */
+let capPhoto="",capKind="",capDefect=-1,capPreset="";
+const photoInput=document.getElementById("photoInput");
+document.getElementById("heroBtn").addEventListener("click",()=>{capPreset="";photoInput.click()});
+document.getElementById("vendorAdd").addEventListener("click",()=>{capPreset="vendor";photoInput.click()});
+document.getElementById("invoiceAdd").addEventListener("click",()=>{capPreset="invoice";photoInput.click()});
+photoInput.addEventListener("change",()=>{const f=photoInput.files[0];if(!f)return;const img=new Image();img.onload=()=>{const cv=document.createElement("canvas");const sc=Math.min(1,900/Math.max(img.width,img.height));cv.width=img.width*sc;cv.height=img.height*sc;cv.getContext("2d").drawImage(img,0,0,cv.width,cv.height);capPhoto=cv.toDataURL("image/jpeg",0.72);const p=document.getElementById("capPrev");p.src=capPhoto;p.style.display="block";go("view-capture");if(capPreset)setKind(capPreset)};img.src=URL.createObjectURL(f);photoInput.value=""});
+function setKind(k){capKind=k;["Defect","Invoice","Vendor","Other"].forEach(x=>document.getElementById("cap"+x).style.display="none");const map={defect:"capDefect",invoice:"capInvoice",vendor:"capVendor",other:"capOther"};document.getElementById(map[k]).style.display="block";if(k==="defect")renderDefectPick("")}
+document.querySelectorAll("#capKinds [data-kind]").forEach(b=>b.addEventListener("click",()=>setKind(b.dataset.kind)));
+function urgClass(u){return u==="大"?"dai":u==="中"?"chu":"sho"}
+function defectCard(i,btn){const d=DEFECTS[i];return '<div class="card"><div class="tt">'+esc(d[1])+'</div><div class="tm">'+esc(d[0])+' ・ 急ぎの程度：<span class="urg '+urgClass(d[2])+'">'+d[2]+'</span></div><div class="kv"><b>連絡する先</b>'+esc(d[3])+'</div><div class="kv"><b>まず確認</b>'+esc(d[4])+'</div>'+(btn?'<button class="btn green" data-pick="'+i+'" style="margin-top:9px">これで記録する</button>':"")+'</div>'}
+function renderDefectPick(q){const el=document.getElementById("defectPick");const idxs=DEFECTS.map((d,i)=>i).filter(i=>!q||(DEFECTS[i][0]+DEFECTS[i][1]+DEFECTS[i][3]).includes(q));el.innerHTML=idxs.slice(0,12).map(i=>defectCard(i,true)).join("")||'<div class="small">見つかりませんでした。言葉を変えて探して下さい。</div>'}
+document.getElementById("defectSearch").addEventListener("input",e=>renderDefectPick(e.target.value.trim()));
+document.addEventListener("click",e=>{const b=e.target.closest("[data-pick]");if(!b)return;capDefect=+b.dataset.pick;const d=DEFECTS[capDefect];const vend=S.vendors.find(v=>(d[3]||"").split("・").some(k=>v.kind.includes(k.slice(0,2))))||S.vendors[0];document.getElementById("defectResult").innerHTML='<div class="card" style="border:2px solid #e53935"><div class="tt">判定の結果</div><div class="kv"><b>不備</b>'+esc(d[1])+'</div><div class="kv"><b>急ぎの程度</b><span class="urg '+urgClass(d[2])+'">'+d[2]+'</span></div><div class="kv"><b>連絡する先</b>'+esc(d[3])+(vend?'（名簿：'+esc(vend.name)+" "+esc(vend.tel)+"）":"")+'</div><div class="kv"><b>連絡文の下書き</b>お世話になっております。「'+esc(d[1])+'」の件でご連絡しました。様子を見に来ていただけますか。写真も撮ってあります。</div><button class="btn big green" id="defectSave" style="margin-top:10px;width:100%">この内容で記録する</button></div>';document.getElementById("defectSave").addEventListener("click",()=>{S.history.unshift({at:todayStr(),text:"不備「"+d[1]+"」（急ぎ："+d[2]+"）を記録 → "+d[3]+"へ連絡の用意",tag:"不備"});if(d[2]==="大"||d[2]==="中")S.tasks.unshift({id:"t"+Date.now(),title:"「"+d[1]+"」の対応",due:plusDays(d[2]==="大"?0:3),steps:["まず確認："+d[4],"名簿の業者へ連絡する："+d[3],"来てもらう日を決めて、入居者さんへ知らせる","終わったら記録に残す"],kind:"不備"});save();toast("記録しました");go("view-home")})});
+document.getElementById("invSave").addEventListener("click",()=>{const p=document.getElementById("invPayee").value.trim(),a=+document.getElementById("invAmount").value||0,d=document.getElementById("invDue").value;if(!p||!d){toast("支払い先と期限を入れて下さい");return}S.invoices.unshift({payee:p,amount:a,due:d,paid:false});S.tasks.unshift({id:"t"+Date.now(),title:p+" の支払い確認"+(a?"（"+a.toLocaleString()+"円）":""),due:d,steps:["請求書の金額と期限を確かめる","いつもの方法で支払う","払った印として、領収書か画面を撮って記録に残す","このタスクの「終わりました」を押す"],kind:"支払い"});save();toast("登録しました");go("view-home")});
+document.getElementById("venSave").addEventListener("click",()=>{const n=document.getElementById("venName").value.trim();if(!n){toast("会社名を入れて下さい");return}S.vendors.unshift({name:n,tel:document.getElementById("venTel").value.trim(),kind:document.getElementById("venKind").value.trim(),note:document.getElementById("venNote").value.trim()});save();toast("名簿に登録しました");go("view-vendors")});
+document.getElementById("othSave").addEventListener("click",()=>{S.history.unshift({at:todayStr(),text:"写真を記録："+(document.getElementById("othNote").value.trim()||"メモなし"),tag:"写真"});save();toast("記録しました");go("view-home")});
+
+/* ===== 各ページの表示 ===== */
+function render(){
+ renderTasks();renderChatHome();if(curView==="view-chatroom")renderChatRoom();
+ document.getElementById("vendorList").innerHTML=S.vendors.map(v=>'<div class="card"><div class="tt">🏢 '+esc(v.name)+'</div><div class="kv"><b>電話</b>'+esc(v.tel||"―")+'</div><div class="kv"><b>得意な仕事</b>'+esc(v.kind||"―")+'</div>'+(v.note?'<div class="kv"><b>メモ</b>'+esc(v.note)+'</div>':"")+'<div style="margin-top:8px"><a class="btn green" href="tel:'+esc(v.tel)+'">📞 電話する</a></div></div>').join("");
+ const q=(document.getElementById("defectListSearch").value||"").trim();
+ document.getElementById("defectList").innerHTML=DEFECTS.map((d,i)=>i).filter(i=>!q||(DEFECTS[i][0]+DEFECTS[i][1]+DEFECTS[i][3]).includes(q)).map(i=>defectCard(i,false)).join("");
+ document.getElementById("keyList").innerHTML=S.keys.map(k=>'<div class="card"><div class="tt">🔑 '+esc(k.room)+'</div><div class="kv"><b>本数</b>'+esc(k.count)+'</div><div class="kv"><b>合鍵の場所</b>'+esc(k.place)+'</div>'+(k.note?'<div class="kv"><b>メモ</b>'+esc(k.note)+'</div>':"")+'</div>').join("");
+ document.getElementById("invoiceList").innerHTML=S.invoices.length?S.invoices.map((v,i)=>'<div class="card"><div class="tt">🧾 '+esc(v.payee)+'</div><div class="kv"><b>金額</b>'+(v.amount?v.amount.toLocaleString()+"円":"―")+'</div><div class="kv"><b>期限</b>'+esc(v.due)+(v.due<todayStr()?' <span class="urg dai">過ぎています</span>':"")+'</div><div class="kv"><b>状態</b>'+(v.paid?"払いました":"まだ払っていません")+'</div>'+(v.paid?"":'<button class="btn green" data-paid="'+i+'" style="margin-top:8px">払いました</button>')+'</div>').join(""):'<div class="card"><div class="tt">請求書はありません</div></div>';
+ document.getElementById("historyList").innerHTML=S.history.map(h=>'<div class="card"><div class="tm">'+esc(h.at)+" ・ "+esc(h.tag)+'</div><div class="tt" style="font-size:16px">'+esc(h.text)+'</div></div>').join("");
+ const od=S.tasks.filter(taskOverdue).length;
+ document.getElementById("familyBody").innerHTML='<div class="card"><div class="tt">いまの様子</div><div class="kv"><b>未完了の事</b>'+S.tasks.length+'件'+(od?"（うち期限切れ "+od+"件）":"")+'</div><div class="kv"><b>新しい連絡</b>'+Object.values(S.chats).reduce((a,c)=>a+(c.unread||0),0)+'件</div></div>'+S.history.slice(0,5).map(h=>'<div class="card"><div class="tm">'+esc(h.at)+" ・ "+esc(h.tag)+'</div><div class="tt" style="font-size:16px">'+esc(h.text)+'</div></div>').join("");
+ document.getElementById("roomList").innerHTML=S.rooms.map(r=>'<div class="card"><div class="tt">🏠 '+esc(r.room)+'</div><div class="kv"><b>状態</b>'+esc(r.name)+'</div>'+(r.note?'<div class="kv"><b>メモ</b>'+esc(r.note)+'</div>':"")+'</div>').join("");
+}
+document.addEventListener("click",e=>{const b=e.target.closest("[data-paid]");if(!b)return;const v=S.invoices[+b.dataset.paid];v.paid=true;S.history.unshift({at:todayStr(),text:v.payee+" の支払い完了"+(v.amount?"（"+v.amount.toLocaleString()+"円）":""),tag:"支払い"});save();toast("記録しました");render()});
+document.getElementById("defectListSearch").addEventListener("input",render);
+document.getElementById("resetBtn").addEventListener("click",()=>{if(confirm("試作品の記録を全部消して、最初の状態に戻しますか？")){localStorage.removeItem(LSKEY);S=seed();save();toast("戻しました");go("view-home")}});
+render();
+</script>
+</body>
+</html>
