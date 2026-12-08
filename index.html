@@ -63,6 +63,15 @@ label{font-size:14.5px;font-weight:700;display:block;margin-top:12px}
 .btn.huge{font-size:21px;padding:17px 22px;width:100%}
 .gasalert{background:#b71c1c;color:#fff;border:3px solid #fff;border-radius:16px;padding:14px;margin-top:10px;box-shadow:0 8px 18px rgba(183,28,28,.4);font-size:16.5px;line-height:1.6}
 .gasalert .ga-t{font-size:22px;font-weight:800;margin-bottom:4px}
+.salelead{font-size:19px;font-weight:800;line-height:1.6}
+.copybox{background:#fff8e1;border:2px solid #ffca28;border-radius:14px;padding:14px;margin-top:12px}
+.copybox .cb-t{font-size:14px;font-weight:800;color:#8d6e00}
+.copybox .cb-b{font-size:18.5px;line-height:1.7;margin-top:5px}
+.mq{font-size:14.5px;font-weight:800;color:#b71c1c}
+.ma{font-size:17.5px;line-height:1.65;margin-top:4px}
+.salepanel{display:none}
+.salepanel.active{display:block}
+.saletab{font-size:16.5px;padding:12px 16px}
 </style>
 </head>
 <body>
@@ -267,6 +276,68 @@ label{font-size:14.5px;font-weight:700;display:block;margin-top:12px}
   <div id="notifyBody"></div>
 </section>
 
+<!-- 営業用 -->
+<section class="view" id="view-sales">
+  <h1>📣 営業用ページ</h1>
+  <div class="small">相手に合わせて、下のボタンを切り替えて見せるページです。リンクを送って、開いたまま説明する使い方もできます。※これは試作品のページです。写真の自動読み取り、AIの判定、LINEとの連携、業者さんへの自動送信は、本番に向けて順に繋いでいきます。</div>
+
+  <div class="card" style="border:2px solid #ff7043">
+    <div class="salelead">困ったら、まず写真を撮るだけ。</div>
+    <div class="ma">不備も請求書も名刺も、写真で記録になります。期限は仕組みが見張って知らせ、業者さんとのやり取りは記録に残ります。遠方のご家族も、同じ記録を見られます。</div>
+    <div class="ma">根本は、人助けです。高齢のオーナーさんが「支払い忘れで停電」のような事故で困らないようにするための仕組みです。</div>
+  </div>
+
+  <div style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap">
+    <button class="chip saletab sel" data-sale="owner">🏠 大家さん向け</button>
+    <button class="chip saletab" data-sale="family">💚 ご家族向け</button>
+    <button class="chip saletab" data-sale="vendor">🏢 業者さん向け</button>
+    <button class="chip saletab" data-sale="agency">🏘 不動産屋さん向け</button>
+  </div>
+
+  <div class="salepanel active" id="sale-owner">
+    <div class="card"><div class="mq">困りごと：支払いを忘れて、共用部が停電してしまった</div><div class="ma">請求書を撮ると、支払い先・金額・期限が記録され、期限の前に知らせます。確認できるまで繰り返し知らせるので、支払い忘れの事故を防ぐ助けになります。</div></div>
+    <div class="card"><div class="mq">困りごと：どの業者に頼んでいたか覚えていない。名簿も無い</div><div class="ma">名刺や請求書、設備に貼ってある業者のシールを撮れば、名簿が作れる仕組みです。思い出していただく必要はありません。</div></div>
+    <div class="card"><div class="mq">困りごと：不備があっても、どこへ連絡すればよいか分からない</div><div class="ma">写真を撮ると、不備の一覧に当てはめて内容と急ぎの程度を整理し、連絡する先と連絡文の用意まで進みます。</div></div>
+    <div class="card"><div class="mq">困りごと：業者と「言った・言わない」になる</div><div class="ma">連絡した内容と日時が記録に残ります。あとから、家族と一緒に確認もできます。</div></div>
+    <div class="copybox"><div class="cb-t">そのまま使える一言</div><div class="cb-b">「大家さんのお仕事は、撮るだけです。請求書も不備も写真で大丈夫。期限は仕組みが見張って、忘れそうな時には何度でも知らせます。」</div></div>
+  </div>
+
+  <div class="salepanel" id="sale-family">
+    <div class="card"><div class="mq">困りごと：離れて暮らす親の物件で、何か起きていないか心配</div><div class="ma">期限の見張り、請求書、不備、業者さんとのやり取りが記録に残り、ご家族も同じ記録を見られます。</div></div>
+    <div class="card"><div class="mq">困りごと：事故が起きてから、事後に知る</div><div class="ma">終わっていない事や期限を過ぎた事が目立つ形で残るので、異変に早めに気づく助けになります。</div></div>
+    <div class="card"><div class="mq">困りごと：親に電話で聞いても、様子がよく分からない</div><div class="ma">「どの不備を、どの業者に、いつ連絡して、どうなったか」が記録で確認できます。</div></div>
+    <div class="card"><div class="mq">困りごと：親に難しいアプリは使えない</div><div class="ma">入口は「撮るだけ」と大きなボタンです。初期の登録は、ご家族のお手伝いも想定しています。</div></div>
+    <div class="copybox"><div class="cb-t">そのまま使える一言</div><div class="cb-b">「離れていても、実家の物件の様子が記録で分かります。親御さんの負担は、写真を撮ることだけです。」</div></div>
+  </div>
+
+  <div class="salepanel" id="sale-vendor">
+    <div class="card"><div class="mq">困りごと：高齢のオーナーから、夜中や休日に電話が来る</div><div class="ma">連絡は記録に残る形に寄せていくので、夜中・休日の電話を減らす助けになります。対応の順番は、業者さん側で付けられます。</div></div>
+    <div class="card"><div class="mq">困りごと：現場に行ってから状況が分かって、二度手間になる</div><div class="ma">不備の内容と写真が先に届く形を目指しています。行く前に用意ができます。</div></div>
+    <div class="card"><div class="mq">困りごと：緊急の不備の連絡が遅れる</div><div class="ma">緊急度の高い不備は、記録した時点で担当の業者さんへ写真付きで自動で知らせる仕組みです（本番に向けて構築中です）。</div></div>
+    <div class="card"><div class="mq">困りごと：「言った・言わない」の行き違い</div><div class="ma">どの仕事をいつ頼まれたかが記録に残るので、請求の確認も楽になります。</div></div>
+    <div class="card"><div class="mq">見返り：ご紹介への還元</div><div class="ma">ご紹介いただいた契約からは、月額の半分が、契約が続く間ずっと還元される仕組みです。お付き合いの無いオーナーさんへは、評判の良い業者さんを紹介する仕組みもあり、対応が良ければ担当業者として名簿に残ります。</div></div>
+    <div class="copybox"><div class="cb-t">そのまま使える一言</div><div class="cb-b">「仕事の連絡は、写真と記録で届きます。夜中の電話と『言った・言わない』を減らす仕組みです。」</div></div>
+  </div>
+
+  <div class="salepanel" id="sale-agency">
+    <div class="secttl">経営者さんへ</div>
+    <div class="card"><div class="mq">困りごと：管理契約を取り切れない小規模なオーナーが、こぼれている</div><div class="ma">この仕組みは管理業務の代わりではなく、「見守りと連絡だけ」の補完です。取り切れなかったオーナーさんとの接点を続ける入口として使えます。将来、管理を任せたいと思った時の最初の相談先にもなれます。</div></div>
+    <div class="card"><div class="mq">困りごと：他社との差別化が弱い</div><div class="ma">「見守り付き管理」として案内できます。期限の見張りと記録は仕組みが担うので、社員さんの手間を増やさずに接点を保てます。</div></div>
+    <div class="card"><div class="mq">見返り：会社の負担はゼロで、社員さんの副業支援に</div><div class="ma">紹介料は、担当者さん個人へ直接お渡しする形にできます。会社さんの負担はなく、社員さんの副業として公認いただく提案です。</div></div>
+    <div class="secttl">担当者さんへ</div>
+    <div class="card"><div class="mq">見返り：紹介料は、個人へ直接</div><div class="ma">ご紹介いただいた契約の月額の半分が、契約が続く間、毎月入る形です。経営者さん公認のお小遣い稼ぎとして、表の形で進めます。紹介は紹介リンクで記録され、集計は仕組み側で行い、振込でお渡しします。</div></div>
+    <div class="card"><div class="mq">困りごと：紹介した後の対応が増えそう</div><div class="ma">見張りと記録は仕組みが担います。担当者さんの仕事が増える形にはしません。</div></div>
+    <div class="copybox"><div class="cb-t">そのまま使える一言</div><div class="cb-b">「管理契約の代わりではなく、その手前の『見守り』です。会社さんの負担はゼロで、担当者さんには月額の半分が続く間ずっと入る形です。」</div></div>
+  </div>
+
+  <div class="card" style="margin-top:16px">
+    <div class="tt">料金について</div>
+    <div class="ma">月額は一律ではありません。地域・戸数・家賃の相場・築年数から、建物の月の収益を予想し、その約2%を目安に出します。最低は月3,000円です。根拠は「料金の目安」のページで、その場で一緒に計算できます。</div>
+    <div class="ma">最初のモニターは無料期間で始められます。期間が終わる前に確認を取り、了承があった場合だけ課金へ進みます。やめる時は、申し出の月の末日で終われます。</div>
+    <button class="btn big" data-go="view-pricing" style="margin-top:12px;width:100%">💰 料金の目安を一緒に見る</button>
+  </div>
+</section>
+
 <!-- 設定 -->
 <section class="view" id="view-settings">
   <h1>設定</h1>
@@ -373,6 +444,7 @@ const TILES=[
  ["view-family","💚","家族の見守り","linear-gradient(135deg,#66bb6a,#2e7d32)"],
  ["view-rooms","🏠","部屋の一覧","linear-gradient(135deg,#ffa726,#e65100)"],
  ["view-pricing","💰","料金の目安","linear-gradient(135deg,#26a69a,#00695c)"],
+ ["view-sales","📣","営業用","linear-gradient(135deg,#ff7043,#d84315)"],
  ["view-settings","⚙️","設定","linear-gradient(135deg,#7e57c2,#4527a0)"]];
 let curView="view-home";
 function go(id){document.querySelectorAll(".view").forEach(v=>v.classList.remove("active"));document.getElementById(id).classList.add("active");curView=id;document.getElementById("backbar").style.display=(id==="view-home")?"none":"block";window.scrollTo(0,0);render()}
@@ -549,7 +621,10 @@ document.getElementById("prCalc").addEventListener("click",()=>{
  +'<div class="tm">これは目安です。正式な金額は、建物の様子を確認してから決まります。</div></div>';
 });
 (function(){try{const r=new URLSearchParams(location.search).get("ref");if(r)localStorage.setItem(REFKEY,r)}catch(e){}renderRef()})();
+/* ===== 営業用ページ ===== */
+document.querySelectorAll("[data-sale]").forEach(b=>b.addEventListener("click",()=>{document.querySelectorAll("[data-sale]").forEach(x=>x.classList.toggle("sel",x===b));document.querySelectorAll(".salepanel").forEach(p=>p.classList.remove("active"));const p=document.getElementById("sale-"+b.dataset.sale);if(p)p.classList.add("active")}));
 render();
+try{if(new URLSearchParams(location.search).get("page")==="sales")go("view-sales")}catch(e){}
 </script>
 </body>
 </html>
