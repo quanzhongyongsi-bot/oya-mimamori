@@ -72,10 +72,75 @@ label{font-size:14.5px;font-weight:700;display:block;margin-top:12px}
 .salepanel{display:none}
 .salepanel.active{display:block}
 .saletab{font-size:16.5px;padding:12px 16px}
+body.tenant .view,body.tenant .backbar{display:none!important}
+#tenantApp{display:none;padding:14px 14px 40px}
+body.tenant #tenantApp{display:block}
+.tnotice{background:#f7fafd;border:1px solid #dde5ee;border-radius:12px;padding:11px;margin-top:9px;font-size:16px;line-height:1.55;white-space:pre-wrap}
 </style>
 </head>
 <body>
 <div id="app">
+
+<!-- 入居者専用画面（通常のURLで開くとこちらが表示されます） -->
+<div id="tenantApp">
+  <h1>🏠 入居者ページ</h1>
+  <div class="card" style="margin-top:0">
+    <div class="tt" id="tRoomTitle">201号室</div>
+    <div class="tm">部屋番号が違うときは、こちらで変えられます</div>
+    <select id="tRoomSel">
+      <option>101号室</option>
+      <option>102号室</option>
+      <option>201号室</option>
+      <option>202号室</option>
+    </select>
+  </div>
+
+  <div class="gasalert"><div class="ga-t">🚨 急ぎのとき</div>火事・ガスのにおい・水が止まらないなど、危ないときは、この画面ではなく、まず電話をして下さい（火事・救急は119、ガスはガス会社の緊急連絡先へ）。</div>
+
+  <button class="hero" id="tHeroBtn" style="margin-top:14px">
+    <div class="cam">📸</div>
+    <div class="big">写真で知らせる</div>
+    <div class="sub">困った所を撮って送るだけ<br>オーナーに届きます</div>
+  </button>
+  <input type="file" id="tPhotoInput" accept="image/*" style="display:none">
+  <div id="tPhotoBox" style="display:none">
+    <img id="tPhotoPrev" class="photoPrev" style="display:block">
+    <div class="secttl">どんな困りごとですか？</div>
+    <div id="tKinds">
+      <span class="chip" data-tkind="水漏れ">💧 水漏れ</span>
+      <span class="chip" data-tkind="電気">💡 電気</span>
+      <span class="chip" data-tkind="音が気になる">🔊 音が気になる</span>
+      <span class="chip" data-tkind="こわれもの">🔧 こわれもの</span>
+      <span class="chip" data-tkind="その他">📝 その他</span>
+    </div>
+    <label>ひとこと（書かなくても大丈夫です）<textarea id="tPhotoMemo" rows="2" placeholder="例：台所の下から水がにじんでいます"></textarea></label>
+    <button class="btn huge green" id="tPhotoSend" style="margin-top:12px">オーナーへ送る</button>
+    <button class="btn big gray" id="tPhotoCancel" style="margin-top:10px;width:100%">やめる</button>
+  </div>
+
+  <a href="https://line.me/" target="_blank" rel="noopener" style="text-decoration:none">
+    <button class="chatbtn">
+      <div style="font-size:36px">💬</div>
+      <div class="t"><b>LINEで話す</b><span>オーナーとのLINEが開きます</span></div>
+    </button>
+  </a>
+  <div class="small" style="margin-top:6px">※試作品では、LINEの接続はまだです。本番では、この建物専用のLINEにつながります。</div>
+
+  <div class="notice">
+    <h2>📢 オーナーからのお知らせ</h2>
+    <div id="tNotices"></div>
+  </div>
+
+  <div class="notice">
+    <h2>✉️ オーナーとのやり取り</h2>
+    <div id="tMsgs"></div>
+    <label>書き込み欄<textarea id="tWrite" rows="3" placeholder="オーナーへ伝えたいことを書いて下さい"></textarea></label>
+    <button class="btn big" id="tWriteSend" style="margin-top:10px;width:100%">書き込む</button>
+    <div class="small" style="margin-top:8px">ここに表示されるのは、あなたの部屋のやり取りだけです。他の部屋の連絡は表示されません。</div>
+  </div>
+
+  <div class="small" style="margin-top:16px">この画面は入居者専用です。オーナー用の画面とは分かれています。</div>
+</div>
 
 <!-- ホーム -->
 <section class="view active" id="view-home">
@@ -629,6 +694,70 @@ const MONTHLY_BG={"2026-12":"bg01","2027-01":"bg02","2027-02":"bg03","2027-03":"
 
 render();
 try{if(new URLSearchParams(location.search).get("page")==="sales")go("view-sales")}catch(e){}
+</script>
+<script>
+/* ===== 入居者専用画面 =====
+   通常のURL（パラメータなし）で開くと入居者画面になります。
+   オーナー用は ?owner=1 、営業用は ?page=sales で開きます。 */
+(function(){
+  var params=new URLSearchParams(location.search);
+  if(params.get("owner")==="1"||params.get("page")==="sales")return;
+  document.body.classList.add("tenant");
+  document.title="入居者ページ｜大家さん見守り";
+  var KEY="oyaMimamoriTenantV1";
+  function escT(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+  var seed={room:"201号室",
+    notices:[
+      {at:"見本",text:"共用部の電気工事のお知らせ：今週、共用部の電球を新しいものに交換します。作業中は少し暗くなりますが、よろしくお願いします。"},
+      {at:"見本",text:"年末年始のゴミ出しのお知らせ：12月31日〜1月3日は収集がありません。生ゴミは年内最後の収集日に出して下さい。"}],
+    msgs:[
+      {from:"owner",at:"見本",text:"はじめまして。困ったことがあれば、この画面かLINEで、いつでも知らせて下さい。写真を送っていただけると、様子がよく分かって助かります。"}]};
+  var T=null;try{T=JSON.parse(localStorage.getItem(KEY))}catch(e){T=null}
+  if(!T||!T.msgs)T=seed;
+  var rp=params.get("room");
+  if(rp){var rn=rp.replace(/[^0-9]/g,"");if(rn)T.room=rn+"号室"}
+  function save(){try{localStorage.setItem(KEY,JSON.stringify(T))}catch(e){}}
+  save();
+  function tToast(m){var t=document.querySelector(".toast");if(!t)return;t.textContent=m;t.style.display="block";setTimeout(function(){t.style.display="none"},2600)}
+  function todayT(){var d=new Date();return d.getFullYear()+"/"+(d.getMonth()+1)+"/"+d.getDate()}
+  function renderT(){
+    document.getElementById("tRoomTitle").textContent=T.room+" のページ";
+    document.getElementById("tRoomSel").value=T.room;
+    document.getElementById("tNotices").innerHTML=T.notices.map(function(n){return '<div class="tnotice">'+escT(n.text)+'<div class="small" style="margin-top:4px">'+escT(n.at)+'</div></div>'}).join("");
+    document.getElementById("tMsgs").innerHTML=T.msgs.map(function(m){
+      var who=m.from==="owner"?"オーナー":"あなた";
+      var cls=m.from==="owner"?"msg in":"msg out";
+      var img=m.photo?'<img src="'+m.photo+'" style="width:100%;border-radius:10px;margin-top:6px">':"";
+      return '<div class="'+cls+'"><span class="who">'+who+"・"+escT(m.at)+'</span>'+escT(m.text)+img+"</div>"}).join("");
+  }
+  document.getElementById("tRoomSel").addEventListener("change",function(e){T.room=e.target.value;save();renderT();tToast("部屋番号を変えました")});
+  var tPhoto=null,tKind="";
+  document.getElementById("tHeroBtn").addEventListener("click",function(){document.getElementById("tPhotoInput").click()});
+  document.getElementById("tPhotoInput").addEventListener("change",function(e){
+    var f=e.target.files[0];if(!f)return;
+    var img=new Image();
+    img.onload=function(){var cv=document.createElement("canvas");var sc=Math.min(1,900/Math.max(img.width,img.height));cv.width=img.width*sc;cv.height=img.height*sc;cv.getContext("2d").drawImage(img,0,0,cv.width,cv.height);tPhoto=cv.toDataURL("image/jpeg",0.72);document.getElementById("tPhotoPrev").src=tPhoto;document.getElementById("tPhotoBox").style.display="block";document.getElementById("tPhotoBox").scrollIntoView({behavior:"smooth"})};
+    img.src=URL.createObjectURL(f);e.target.value="";
+  });
+  document.querySelectorAll("[data-tkind]").forEach(function(c){c.addEventListener("click",function(){document.querySelectorAll("[data-tkind]").forEach(function(x){x.classList.toggle("sel",x===c)});tKind=c.dataset.tkind})});
+  document.getElementById("tPhotoCancel").addEventListener("click",function(){tPhoto=null;tKind="";document.getElementById("tPhotoBox").style.display="none"});
+  document.getElementById("tPhotoSend").addEventListener("click",function(){
+    if(!tPhoto)return;
+    var memo=document.getElementById("tPhotoMemo").value.trim();
+    var text="【写真で知らせます】"+(tKind?"種類："+tKind+"　":"")+(memo||"写真を送ります");
+    T.msgs.push({from:"me",at:todayT(),text:text,photo:tPhoto});
+    T.msgs.push({from:"owner",at:todayT(),text:"（試作品の自動表示）写真を受け取りました。オーナーが確認して、返事をします。"});
+    save();renderT();
+    tPhoto=null;tKind="";document.getElementById("tPhotoMemo").value="";document.getElementById("tPhotoBox").style.display="none";
+    tToast("オーナーへ送りました");
+  });
+  document.getElementById("tWriteSend").addEventListener("click",function(){
+    var v=document.getElementById("tWrite").value.trim();if(!v){tToast("伝えたいことを書いて下さい");return}
+    T.msgs.push({from:"me",at:todayT(),text:v});save();renderT();
+    document.getElementById("tWrite").value="";tToast("書き込みました");
+  });
+  renderT();
+})();
 </script>
 </body>
 </html>
