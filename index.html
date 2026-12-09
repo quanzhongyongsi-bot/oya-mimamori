@@ -421,6 +421,14 @@ body.tenant #tenantApp{display:block}
 <!-- 設定 -->
 <section class="view" id="view-settings">
   <h1>設定</h1>
+  <div class="card"><div class="tt">⚡ 電気の契約</div>
+    <div class="tm">停電や支払いのことで電力会社へ電話するときに必要になる番号です。検針票や請求書に書いてあります。一度入れて保存すれば、この端末に残ります。</div>
+    <label>契約の電話番号<input type="tel" id="elecTel" inputmode="tel" placeholder="例：0120-000-000"></label>
+    <label>お客様番号<input type="text" id="elecNo" inputmode="numeric" placeholder="例：12-3456-7890-1234"></label>
+    <button class="btn big green" id="elecSave" style="margin-top:10px;width:100%">保存する</button>
+    <div id="elecNow" class="small" style="margin-top:8px"></div>
+    <a class="btn" id="elecCall" href="#" style="display:none;margin-top:8px">📞 電力会社へ電話する</a>
+  </div>
   <div class="card"><div class="tt">対応者の役割</div>
     <div class="kv"><b>メイン対応者</b> 犬塚さん（返信を送れます）</div>
     <div class="kv"><b>サブ対応者</b> 未設定（メインが返信しない時に代われます）</div>
@@ -510,6 +518,8 @@ try{S=JSON.parse(localStorage.getItem(LSKEY))||seed()}catch(e){S=seed()}
 if(!Array.isArray(S.defects))S.defects=[]
 if(typeof S.autoNotify!=="boolean")S.autoNotify=true
 if(!S.autoMethod)S.autoMethod="メール"
+if(typeof S.elecTel!=="string")S.elecTel=""
+if(typeof S.elecNo!=="string")S.elecNo=""
 function save(){try{localStorage.setItem(LSKEY,JSON.stringify(S))}catch(e){}}
 function toast(t){const el=document.getElementById("toast");el.textContent=t;el.style.display="block";setTimeout(()=>el.style.display="none",2400)}
 function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))}
@@ -672,7 +682,14 @@ function render(){
  const od=S.tasks.filter(taskOverdue).length;
  document.getElementById("familyBody").innerHTML='<div class="card"><div class="tt">いまの様子</div><div class="kv"><b>未完了の事</b>'+S.tasks.length+'件'+(od?"（うち期限切れ "+od+"件）":"")+'</div><div class="kv"><b>新しい連絡</b>'+Object.values(S.chats).reduce((a,c)=>a+(c.unread||0),0)+'件</div></div>'+S.history.slice(0,5).map(h=>'<div class="card"><div class="tm">'+esc(h.at)+" ・ "+esc(h.tag)+'</div><div class="tt" style="font-size:16px">'+esc(h.text)+'</div></div>').join("");
  document.getElementById("roomList").innerHTML=S.rooms.map(r=>'<div class="card"><div class="tt">🏠 '+esc(r.room)+'</div><div class="kv"><b>状態</b>'+esc(r.name)+'</div>'+(r.note?'<div class="kv"><b>メモ</b>'+esc(r.note)+'</div>':"")+'</div>').join("");
+ const et=document.getElementById("elecTel"),en=document.getElementById("elecNo");
+ if(et&&document.activeElement!==et)et.value=S.elecTel;
+ if(en&&document.activeElement!==en)en.value=S.elecNo;
+ const ec=document.getElementById("elecCall");
+ if(ec){if(S.elecTel){ec.style.display="inline-block";ec.href="tel:"+S.elecTel.replace(/[^0-9+]/g,"")}else{ec.style.display="none"}}
+ document.getElementById("elecNow").textContent=(S.elecTel||S.elecNo)?("保存中：電話番号 "+(S.elecTel||"未入力")+" ／ お客様番号 "+(S.elecNo||"未入力")):"まだ保存されていません";
 }
+document.getElementById("elecSave").addEventListener("click",()=>{S.elecTel=document.getElementById("elecTel").value.trim();S.elecNo=document.getElementById("elecNo").value.trim();save();render();toast("電気の契約を保存しました")});
 document.addEventListener("click",e=>{const b=e.target.closest("[data-paid]");if(!b)return;const v=S.invoices[+b.dataset.paid];v.paid=true;S.history.unshift({at:todayStr(),text:v.payee+" の支払い完了"+(v.amount?"（"+v.amount.toLocaleString()+"円）":""),tag:"支払い"});save();toast("記録しました");render()});
 document.getElementById("defectListSearch").addEventListener("input",render);
 document.getElementById("resetBtn").addEventListener("click",()=>{if(confirm("試作品の記録を全部消して、最初の状態に戻しますか？")){localStorage.removeItem(LSKEY);S=seed();save();toast("戻しました");go("view-home")}});
