@@ -235,6 +235,8 @@ body.tenant #tenantApp{display:block}
     <label>電話番号</label><input type="tel" id="venTel" placeholder="例：0557-00-0000">
     <label>得意な仕事</label><input type="text" id="venKind" placeholder="例：共用部の電気">
     <label>メモ（休みの日など）</label><input type="text" id="venNote" placeholder="例：日曜は休み">
+    <label>お客様番号（電気など契約がある業者だけ）</label><input type="text" id="venCust" inputmode="numeric" placeholder="例：12-3456-7890-1234">
+    <label>スマートメーター番号（電気の契約だけ）</label><input type="text" id="venMeter" inputmode="numeric" placeholder="例：1234-5678-9012">
     <button class="btn big green" id="venSave" style="margin-top:14px">業者名簿に登録する</button>
     <div class="small" style="margin-top:8px">※試作品では、名刺の自動読み取りは次の段階で繋ぎます。</div>
   </div>
@@ -425,6 +427,7 @@ body.tenant #tenantApp{display:block}
     <div class="tm">停電や支払いのことで電力会社へ電話するときに必要になる番号です。検針票や請求書に書いてあります。一度入れて保存すれば、この端末に残ります。</div>
     <label>契約の電話番号<input type="tel" id="elecTel" inputmode="tel" placeholder="例：0120-000-000"></label>
     <label>お客様番号<input type="text" id="elecNo" inputmode="numeric" placeholder="例：12-3456-7890-1234"></label>
+    <label>スマートメーター番号<input type="text" id="elecMeter" inputmode="numeric" placeholder="例：1234-5678-9012"></label>
     <button class="btn big green" id="elecSave" style="margin-top:10px;width:100%">保存する</button>
     <div id="elecNow" class="small" style="margin-top:8px"></div>
     <a class="btn" id="elecCall" href="#" style="display:none;margin-top:8px">📞 電力会社へ電話する</a>
@@ -437,7 +440,9 @@ body.tenant #tenantApp{display:block}
   <div class="card"><div class="tt">この試作品について</div>
     <div class="tm">画面と記録の動きを確認する試作品です。写真の自動読み取り、AIの判定、LINEとの本物の連携は、次の段階で繋ぎます。記録はこの端末の中に保存されます。</div>
   </div>
-  <button class="btn red" id="resetBtn" style="margin-top:14px">試作品の記録を全部消す</button>
+  <button class="btn big green" id="cleanBtn" style="margin-top:14px;width:100%">見本データを消して使い始める</button>
+  <div class="small" style="margin-top:6px">見本の業者・タスク・請求書・鍵・部屋・連絡・履歴が全部消えて、空の状態から本物の登録を始められます。電気の契約の保存内容は残ります。</div>
+  <button class="btn red" id="resetBtn" style="margin-top:14px">試作品の記録を全部消す（見本に戻す）</button>
 </section>
 
 </div>
@@ -520,6 +525,7 @@ if(typeof S.autoNotify!=="boolean")S.autoNotify=true
 if(!S.autoMethod)S.autoMethod="メール"
 if(typeof S.elecTel!=="string")S.elecTel=""
 if(typeof S.elecNo!=="string")S.elecNo=""
+if(typeof S.elecMeter!=="string")S.elecMeter=""
 function save(){try{localStorage.setItem(LSKEY,JSON.stringify(S))}catch(e){}}
 function toast(t){const el=document.getElementById("toast");el.textContent=t;el.style.display="block";setTimeout(()=>el.style.display="none",2400)}
 function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))}
@@ -626,7 +632,7 @@ document.addEventListener("click",e=>{const b=e.target.closest("[data-pick]");if
   }else{toast("記録しました");go("view-home")}
  })});
 document.getElementById("invSave").addEventListener("click",()=>{const p=document.getElementById("invPayee").value.trim(),a=+document.getElementById("invAmount").value||0,d=document.getElementById("invDue").value;if(!p||!d){toast("支払い先と期限を入れて下さい");return}S.invoices.unshift({payee:p,amount:a,due:d,paid:false});S.tasks.unshift({id:"t"+Date.now(),title:p+" の支払い確認"+(a?"（"+a.toLocaleString()+"円）":""),due:d,steps:["請求書の金額と期限を確かめる","いつもの方法で支払う","払った印として、領収書か画面を撮って記録に残す","このタスクの「終わりました」を押す"],kind:"支払い"});save();toast("登録しました");go("view-home")});
-document.getElementById("venSave").addEventListener("click",()=>{const n=document.getElementById("venName").value.trim();if(!n){toast("会社名を入れて下さい");return}S.vendors.unshift({name:n,tel:document.getElementById("venTel").value.trim(),kind:document.getElementById("venKind").value.trim(),note:document.getElementById("venNote").value.trim()});save();toast("名簿に登録しました");go("view-vendors")});
+document.getElementById("venSave").addEventListener("click",()=>{const n=document.getElementById("venName").value.trim();if(!n){toast("会社名を入れて下さい");return}S.vendors.unshift({name:n,tel:document.getElementById("venTel").value.trim(),kind:document.getElementById("venKind").value.trim(),note:document.getElementById("venNote").value.trim(),cust:document.getElementById("venCust").value.trim(),meter:document.getElementById("venMeter").value.trim()});save();toast("名簿に登録しました");go("view-vendors")});
 document.getElementById("othSave").addEventListener("click",()=>{S.history.unshift({at:todayStr(),text:"写真を記録："+(document.getElementById("othNote").value.trim()||"メモなし"),tag:"写真"});save();toast("記録しました");go("view-home")});
 
 /* ===== 業者への連絡と自動送信 ===== */
@@ -672,7 +678,7 @@ document.addEventListener("click",e=>{const b=e.target.closest("[data-notify]");
 /* ===== 各ページの表示 ===== */
 function render(){
  renderTasks();renderChatHome();if(curView==="view-chatroom")renderChatRoom();
- document.getElementById("vendorList").innerHTML=S.vendors.map(v=>'<div class="card"><div class="tt">🏢 '+esc(v.name)+'</div><div class="kv"><b>電話</b>'+esc(v.tel||"―")+'</div><div class="kv"><b>得意な仕事</b>'+esc(v.kind||"―")+'</div>'+(v.note?'<div class="kv"><b>メモ</b>'+esc(v.note)+'</div>':"")+'<div style="margin-top:8px"><a class="btn green" href="tel:'+esc(v.tel)+'">📞 電話する</a></div></div>').join("");
+ document.getElementById("vendorList").innerHTML=S.vendors.length?S.vendors.map(v=>'<div class="card"><div class="tt">🏢 '+esc(v.name)+'</div><div class="kv"><b>電話</b>'+esc(v.tel||"―")+'</div><div class="kv"><b>得意な仕事</b>'+esc(v.kind||"―")+'</div>'+(v.note?'<div class="kv"><b>メモ</b>'+esc(v.note)+'</div>':"")+(v.cust?'<div class="kv"><b>お客様番号</b>'+esc(v.cust)+'</div>':"")+(v.meter?'<div class="kv"><b>メーター番号</b>'+esc(v.meter)+'</div>':"")+'<div style="margin-top:8px"><a class="btn green" href="tel:'+esc(v.tel)+'">📞 電話する</a></div></div>').join(""):'<div class="card"><div class="tt">まだ業者が登録されていません</div><div class="tm">「名刺を撮って追加する」から、本物の業者を登録して下さい。</div></div>';
  const q=(document.getElementById("defectListSearch").value||"").trim();
  document.getElementById("defectList").innerHTML=DEFECTS.map((d,i)=>i).filter(i=>!q||(DEFECTS[i][0]+DEFECTS[i][1]+DEFECTS[i][3]).includes(q)).map(i=>defectCard(i,false)).join("");
  document.getElementById("keyList").innerHTML=S.keys.map(k=>'<div class="card"><div class="tt">🔑 '+esc(k.room)+'</div><div class="kv"><b>本数</b>'+esc(k.count)+'</div><div class="kv"><b>合鍵の場所</b>'+esc(k.place)+'</div>'+(k.note?'<div class="kv"><b>メモ</b>'+esc(k.note)+'</div>':"")+'</div>').join("");
@@ -682,17 +688,19 @@ function render(){
  const od=S.tasks.filter(taskOverdue).length;
  document.getElementById("familyBody").innerHTML='<div class="card"><div class="tt">いまの様子</div><div class="kv"><b>未完了の事</b>'+S.tasks.length+'件'+(od?"（うち期限切れ "+od+"件）":"")+'</div><div class="kv"><b>新しい連絡</b>'+Object.values(S.chats).reduce((a,c)=>a+(c.unread||0),0)+'件</div></div>'+S.history.slice(0,5).map(h=>'<div class="card"><div class="tm">'+esc(h.at)+" ・ "+esc(h.tag)+'</div><div class="tt" style="font-size:16px">'+esc(h.text)+'</div></div>').join("");
  document.getElementById("roomList").innerHTML=S.rooms.map(r=>'<div class="card"><div class="tt">🏠 '+esc(r.room)+'</div><div class="kv"><b>状態</b>'+esc(r.name)+'</div>'+(r.note?'<div class="kv"><b>メモ</b>'+esc(r.note)+'</div>':"")+'</div>').join("");
- const et=document.getElementById("elecTel"),en=document.getElementById("elecNo");
+ const et=document.getElementById("elecTel"),en=document.getElementById("elecNo"),em=document.getElementById("elecMeter");
  if(et&&document.activeElement!==et)et.value=S.elecTel;
  if(en&&document.activeElement!==en)en.value=S.elecNo;
+ if(em&&document.activeElement!==em)em.value=S.elecMeter;
  const ec=document.getElementById("elecCall");
  if(ec){if(S.elecTel){ec.style.display="inline-block";ec.href="tel:"+S.elecTel.replace(/[^0-9+]/g,"")}else{ec.style.display="none"}}
- document.getElementById("elecNow").textContent=(S.elecTel||S.elecNo)?("保存中：電話番号 "+(S.elecTel||"未入力")+" ／ お客様番号 "+(S.elecNo||"未入力")):"まだ保存されていません";
+ document.getElementById("elecNow").textContent=(S.elecTel||S.elecNo||S.elecMeter)?("保存中：電話番号 "+(S.elecTel||"未入力")+" ／ お客様番号 "+(S.elecNo||"未入力")+" ／ メーター番号 "+(S.elecMeter||"未入力")):"まだ保存されていません";
 }
-document.getElementById("elecSave").addEventListener("click",()=>{S.elecTel=document.getElementById("elecTel").value.trim();S.elecNo=document.getElementById("elecNo").value.trim();save();render();toast("電気の契約を保存しました")});
+document.getElementById("elecSave").addEventListener("click",()=>{S.elecTel=document.getElementById("elecTel").value.trim();S.elecNo=document.getElementById("elecNo").value.trim();S.elecMeter=document.getElementById("elecMeter").value.trim();save();render();toast("電気の契約を保存しました")});
 document.addEventListener("click",e=>{const b=e.target.closest("[data-paid]");if(!b)return;const v=S.invoices[+b.dataset.paid];v.paid=true;S.history.unshift({at:todayStr(),text:v.payee+" の支払い完了"+(v.amount?"（"+v.amount.toLocaleString()+"円）":""),tag:"支払い"});save();toast("記録しました");render()});
 document.getElementById("defectListSearch").addEventListener("input",render);
 document.getElementById("resetBtn").addEventListener("click",()=>{if(confirm("試作品の記録を全部消して、最初の状態に戻しますか？")){localStorage.removeItem(LSKEY);S=seed();save();toast("戻しました");go("view-home")}});
+document.getElementById("cleanBtn").addEventListener("click",()=>{if(confirm("見本データを全部消して、空の状態から使い始めますか？（電気の契約の保存内容は残ります）")){const keep={autoNotify:S.autoNotify,autoMethod:S.autoMethod,elecTel:S.elecTel,elecNo:S.elecNo,elecMeter:S.elecMeter};S={tasks:[],vendors:[],invoices:[],keys:[],rooms:[],chats:{},history:[],defects:[],autoNotify:keep.autoNotify,autoMethod:keep.autoMethod,elecTel:keep.elecTel,elecNo:keep.elecNo,elecMeter:keep.elecMeter};save();render();toast("見本データを消しました");go("view-home")}});
 /* ===== 料金の目安 ===== */
 const PR_OCC=[0.95,0.90,0.85,0.82,0.78],PR_MAINT=[0.10,0.15,0.20,0.25,0.30];
 const REFKEY="oyaMimamoriRefV1";
