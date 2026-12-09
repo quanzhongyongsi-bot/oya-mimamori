@@ -128,26 +128,29 @@ body.tenant #tenantApp{display:block}
   <div class="notice">
     <h2>✉️ オーナーとのやり取り</h2>
     <div id="tMsgs"></div>
-    <div class="tnotice" style="border:2px solid #ef6c00;background:#fff8e1;margin-top:14px"><b>⚠️ 部屋番号が必須です</b><br>書き込むときは、必ず部屋番号を入れて下さい。部屋番号がないと、オーナーがどこの部屋の連絡か分かりません。</div>
-    <label>部屋番号<input type="text" id="tRoomInput" inputmode="numeric" placeholder="例：201"></label>
+    <div id="tSetup">
+      <div class="tnotice" style="border:2px solid #ef6c00;background:#fff8e1;margin-top:14px"><b>⚠️ 最初に、部屋番号と言葉を入れて下さい</b><br>部屋番号がないと、オーナーがどこの部屋の連絡か分かりません。入れた内容は保存されて、次からは表示されません。</div>
+      <label>部屋番号<input type="text" id="tRoomInput" inputmode="numeric" placeholder="例：201"></label>
+      <label>言葉の指定（あなたの言葉）<select id="tLang">
+        <option value="auto">自動で判定</option>
+        <option value="en">英語</option>
+        <option value="zh-CN">中国語（簡体字）</option>
+        <option value="zh-TW">中国語（繁体字）</option>
+        <option value="ko">韓国語</option>
+        <option value="vi">ベトナム語</option>
+        <option value="tl">タガログ語</option>
+        <option value="pt">ポルトガル語</option>
+        <option value="es">スペイン語</option>
+        <option value="id">インドネシア語</option>
+        <option value="th">タイ語</option>
+        <option value="ne">ネパール語</option>
+      </select></label>
+    </div>
     <label>書き込み欄<textarea id="tWrite" rows="3" placeholder="オーナーへ伝えたいことを書いて下さい"></textarea></label>
-    <label>言葉の指定（外国語で書いたときだけ）<select id="tLang">
-      <option value="auto">自動で判定</option>
-      <option value="en">英語</option>
-      <option value="zh-CN">中国語（簡体字）</option>
-      <option value="zh-TW">中国語（繁体字）</option>
-      <option value="ko">韓国語</option>
-      <option value="vi">ベトナム語</option>
-      <option value="tl">タガログ語</option>
-      <option value="pt">ポルトガル語</option>
-      <option value="es">スペイン語</option>
-      <option value="id">インドネシア語</option>
-      <option value="th">タイ語</option>
-      <option value="ne">ネパール語</option>
-    </select></label>
     <button class="btn big green" id="tTranslate" style="margin-top:8px;width:100%">日本語に変換する</button>
     <div class="small" style="margin-top:6px">外国語で書いた文は、このボタンで日本語に変換してから書き込めます。日本語で書いた場合は、そのまま書き込んで下さい。</div>
     <button class="btn big" id="tWriteSend" style="margin-top:10px;width:100%">書き込む</button>
+    <div class="small" id="tSetupLink" style="display:none;margin-top:8px"><a href="#" id="tSetupEdit">部屋番号と言葉の設定を変える</a></div>
     <div class="small" style="margin-top:8px">ここに表示されるのは、あなたの部屋のやり取りだけです。他の部屋の連絡は表示されません。</div>
   </div>
 
@@ -727,13 +730,23 @@ try{if(new URLSearchParams(location.search).get("page")==="sales")go("view-sales
   var T=null;try{T=JSON.parse(localStorage.getItem(KEY))}catch(e){T=null}
   if(!T||!T.msgs)T=seed;
   if(typeof T.room!=="string")T.room="";
+  if(typeof T.lang!=="string")T.lang="auto";
+  if(typeof T.langSaved!=="boolean")T.langSaved=false;
   function save(){try{localStorage.setItem(KEY,JSON.stringify(T))}catch(e){}}
   save();
   function tToast(m){var t=document.querySelector(".toast");if(!t)return;t.textContent=m;t.style.display="block";setTimeout(function(){t.style.display="none"},2600)}
   function todayT(){var d=new Date();return d.getFullYear()+"/"+(d.getMonth()+1)+"/"+d.getDate()}
+  function applySetup(){
+    var saved=!!(T.room&&T.langSaved);
+    document.getElementById("tSetup").style.display=saved?"none":"block";
+    document.getElementById("tSetupLink").style.display=saved?"block":"none";
+  }
   function renderT(){
     var ri=document.getElementById("tRoomInput");
     if(ri&&document.activeElement!==ri)ri.value=T.room;
+    var ls=document.getElementById("tLang");
+    if(ls)ls.value=T.lang;
+    applySetup();
     document.getElementById("tNotices").innerHTML=T.notices.map(function(n){return '<div class="tnotice">'+escT(n.text)+'<div class="small" style="margin-top:4px">'+escT(n.at)+'</div></div>'}).join("");
     document.getElementById("tMsgs").innerHTML=T.msgs.map(function(m){
       var who=m.from==="owner"?"オーナー":"あなた";
@@ -741,7 +754,9 @@ try{if(new URLSearchParams(location.search).get("page")==="sales")go("view-sales
       var img=m.photo?'<img src="'+m.photo+'" style="width:100%;border-radius:10px;margin-top:6px">':"";
       return '<div class="'+cls+'"><span class="who">'+who+"・"+escT(m.at)+'</span>'+escT(m.text)+img+"</div>"}).join("");
   }
-  document.getElementById("tRoomInput").addEventListener("change",function(e){T.room=e.target.value.trim();save()});
+  document.getElementById("tRoomInput").addEventListener("change",function(e){T.room=e.target.value.trim();save();applySetup()});
+  document.getElementById("tLang").addEventListener("change",function(e){T.lang=e.target.value;T.langSaved=true;save();applySetup()});
+  document.getElementById("tSetupEdit").addEventListener("click",function(e){e.preventDefault();document.getElementById("tSetup").style.display="block";document.getElementById("tSetupLink").style.display="none";document.getElementById("tSetup").scrollIntoView({behavior:"smooth"})});
   function roomOK(){
     var v=document.getElementById("tRoomInput").value.trim();
     if(v){T.room=v;save();return v}
@@ -775,6 +790,7 @@ try{if(new URLSearchParams(location.search).get("page")==="sales")go("view-sales
   document.getElementById("tWriteSend").addEventListener("click",function(){
     var v=document.getElementById("tWrite").value.trim();if(!v){tToast("伝えたいことを書いて下さい");return}
     var room=roomOK();if(!room)return;
+    T.lang=document.getElementById("tLang").value;T.langSaved=true;
     T.msgs.push({from:"me",at:todayT(),text:"【"+room+"号室】"+v});save();renderT();
     document.getElementById("tWrite").value="";tToast("書き込みました");
   });
@@ -787,7 +803,7 @@ try{if(new URLSearchParams(location.search).get("page")==="sales")go("view-sales
       .then(function(r){return r.json()})
       .then(function(j){
         var out=(j&&j[0])?j[0].map(function(s){return s[0]}).join(""):"";
-        if(out){ta.value=out;tToast("日本語に変換しました")}
+        if(out){ta.value=out;T.lang=sl;T.langSaved=true;save();applySetup();tToast("日本語に変換しました")}
         else{tToast("変換できませんでした")}
       })
       .catch(function(){tToast("変換できませんでした。本番では自動で変換されます")});
