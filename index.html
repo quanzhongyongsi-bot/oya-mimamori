@@ -80,6 +80,25 @@ body.tenant .view,body.tenant .backbar{display:none!important}
 #tenantApp{display:none;padding:14px 14px 40px}
 body.tenant #tenantApp{display:block}
 .tnotice{background:#f7fafd;border:1px solid #dde5ee;border-radius:12px;padding:11px;margin-top:9px;font-size:16px;line-height:1.55;white-space:pre-wrap}
+.btile{display:block;width:100%;text-align:left;border:3px solid #fff;border-radius:18px;padding:18px 16px;margin-top:12px;color:#fff;cursor:pointer;background:linear-gradient(135deg,#ffa726,#e65100);box-shadow:0 7px 16px rgba(0,0,0,.2)}
+.btile .bn{font-size:23px;font-weight:800}
+.btile .bm{font-size:14.5px;margin-top:4px;opacity:.95}
+.bldbox{background:linear-gradient(180deg,#ffffff,#e6edf3);border:2px solid #90a4ae;border-radius:14px;padding:12px 10px 14px;box-shadow:0 12px 22px rgba(38,50,56,.25)}
+.bldroof{height:16px;border-radius:9px 9px 4px 4px;background:linear-gradient(180deg,#8d6e63,#5d4037);box-shadow:0 3px 5px rgba(0,0,0,.25);margin-bottom:10px}
+.bldground{height:10px;border-radius:4px;background:linear-gradient(180deg,#a1887f,#6d4c41);margin-top:10px}
+.floorrow{display:flex;align-items:stretch;gap:8px;margin-top:10px}
+.floorlb{flex:0 0 40px;display:flex;align-items:center;justify-content:center;background:linear-gradient(180deg,#546e7a,#37474f);color:#fff;font-weight:800;font-size:15px;border-radius:9px;box-shadow:inset 0 1px 0 rgba(255,255,255,.35)}
+.floorrooms{flex:1;display:flex;flex-wrap:wrap;gap:8px}
+.roombox{flex:1 1 92px;max-width:150px;min-height:74px;border-radius:11px;padding:8px 7px;border:2px solid rgba(255,255,255,.85);cursor:pointer;text-align:center;box-shadow:0 5px 9px rgba(0,0,0,.22),inset 0 1px 0 rgba(255,255,255,.5)}
+.roombox .rn{font-size:19px;font-weight:800;line-height:1.2}
+.roombox .rname{font-size:13.5px;margin-top:3px;line-height:1.35;word-break:break-all}
+.roombox .rst{font-size:11.5px;font-weight:700;margin-top:2px;opacity:.85}
+.roombox.st-in{background:linear-gradient(160deg,#64b5f6,#1565c0);color:#fff}
+.roombox.st-shop{background:linear-gradient(160deg,#ffb74d,#ef6c00);color:#fff}
+.roombox.st-vac{background:linear-gradient(160deg,#ffffff,#cfd8dc);color:#546e7a;border-color:#b0bec5}
+.roombox.sel{outline:4px solid #e53935;outline-offset:1px}
+.zoomrow{display:flex;align-items:center;gap:10px;margin-top:12px}
+.zoomrow .btn{font-size:20px;padding:8px 20px}
 </style>
 </head>
 <body>
@@ -236,11 +255,14 @@ body.tenant #tenantApp{display:block}
 
   <div id="capVendor" style="display:none">
     <label>会社名</label><input type="text" id="venName" placeholder="例：山田電気工事">
+    <label>業務名（得意な仕事）</label><input type="text" id="venKind" placeholder="例：共用部の電気">
+    <label>担当者名</label><input type="text" id="venPerson" placeholder="例：山田 太郎">
     <label>電話番号</label><input type="tel" id="venTel" placeholder="例：0557-00-0000">
-    <label>得意な仕事</label><input type="text" id="venKind" placeholder="例：共用部の電気">
-    <label>メモ（休みの日など）</label><input type="text" id="venNote" placeholder="例：日曜は休み">
+    <label>店舗住所</label><input type="text" id="venAddr" placeholder="例：熱海市〇〇町1-2">
+    <label>お店のウェブURL</label><input type="text" id="venUrl" inputmode="url" placeholder="例：https://example.co.jp">
     <label>お客様番号（電気など契約がある業者だけ）</label><input type="text" id="venCust" inputmode="numeric" placeholder="例：12-3456-7890-1234">
     <label>スマートメーター番号（電気の契約だけ）</label><input type="text" id="venMeter" inputmode="numeric" placeholder="例：1234-5678-9012">
+    <label>備考（休みの日など）</label><input type="text" id="venNote" placeholder="例：日曜は休み">
     <button class="btn big green" id="venSave" style="margin-top:14px">業者名簿に登録する</button>
     <div class="small" style="margin-top:8px">※試作品では、名刺の自動読み取りは次の段階で繋ぎます。</div>
   </div>
@@ -301,10 +323,55 @@ body.tenant #tenantApp{display:block}
   <div id="familyBody"></div>
 </section>
 
-<!-- 部屋の一覧 -->
-<section class="view" id="view-rooms">
-  <h1>部屋の一覧</h1>
-  <div id="roomList"></div>
+<!-- 建物の一覧 -->
+<section class="view" id="view-buildings">
+  <h1>建物と部屋</h1>
+  <div class="small">建物を選ぶと、建物の断面図（階ごとに部屋が並んだ図）が見られます。他の棟がある時は、下から追加して下さい。</div>
+  <div id="buildingList"></div>
+  <div class="card">
+    <div class="tt">🏢 建物を追加する</div>
+    <label>マンション名・アパート名<input type="text" id="bldName" placeholder="例：パレアナビル"></label>
+    <button class="btn big green" id="bldAdd" style="margin-top:12px;width:100%">この名前で追加する</button>
+  </div>
+</section>
+
+<!-- 建物の立体断面図 -->
+<section class="view" id="view-building">
+  <h1 id="bldTitle">建物</h1>
+  <button class="btn gray" id="bldBackList" style="width:100%">🏢 建物の一覧へもどる</button>
+  <div class="zoomrow">
+    <span style="font-weight:700">図の大きさ</span>
+    <button class="btn" id="zoomOut">− 小さく</button>
+    <span id="zoomLabel" style="font-weight:800;min-width:52px;text-align:center">100%</span>
+    <button class="btn" id="zoomIn">＋ 大きく</button>
+  </div>
+  <div id="bldStage" style="margin-top:12px"></div>
+  <div class="small" style="margin-top:8px">部屋の箱を押すと、その部屋の名前と状態を直せます。色は、青＝入居中、灰色＝空き室、オレンジ＝店舗です。</div>
+
+  <div class="card">
+    <div class="tt">➕ 部屋をまとめて追加する</div>
+    <div class="tm">例：2階に、201から206まで、と入れると6部屋が一度に追加されます。</div>
+    <label>階（数字）<input type="number" id="rgFloor" inputmode="numeric" placeholder="例：2"></label>
+    <label>開始の部屋番号<input type="number" id="rgStart" inputmode="numeric" placeholder="例：201"></label>
+    <label>終わりの部屋番号<input type="number" id="rgEnd" inputmode="numeric" placeholder="例：206"></label>
+    <button class="btn big green" id="rgAdd" style="margin-top:12px;width:100%">この範囲で追加する</button>
+  </div>
+
+  <div class="card" id="roomEditCard" style="display:none;border:2px solid #1976d2">
+    <div class="tt" id="reTitle">部屋の編集</div>
+    <label>入居者名・店舗名<input type="text" id="reName" placeholder="例：山田様 ／ 見本ストア"></label>
+    <label>状態</label>
+    <select id="reStatus">
+      <option value="入居中">入居中</option>
+      <option value="空き室">空き室</option>
+      <option value="店舗">店舗</option>
+    </select>
+    <button class="btn big green" id="reSave" style="margin-top:12px;width:100%">保存する</button>
+    <button class="btn red" id="reDel" style="margin-top:10px;width:100%">この部屋を消す</button>
+    <button class="btn gray" id="reClose" style="margin-top:10px;width:100%">閉じる</button>
+  </div>
+
+  <button class="btn red" id="bldDel" style="margin-top:18px;width:100%">この建物を消す</button>
 </section>
 
 <!-- 料金の目安 -->
@@ -512,6 +579,10 @@ function seed(){return {
  rooms:[
   {room:"101号室",name:"入居中",note:""},{room:"102号室",name:"入居中",note:""},
   {room:"201号室",name:"入居中",note:""},{room:"202号室",name:"空き室",note:""}],
+ buildings:[
+  {id:"b1",name:"見本マンション",floors:[
+   {floor:2,rooms:[{no:"201",name:"",status:"入居中"},{no:"202",name:"",status:"空き室"}]},
+   {floor:1,rooms:[{no:"101",name:"見本ストア",status:"店舗"},{no:"102",name:"",status:"入居中"}]}]}],
  chats:{r201:{room:"201号室",unread:1,msgs:[
    {who:"201号室",dir:"in",text:"すみません、お湯が出なくなってしまいました。",at:"今日 19:40"},
    {who:"システム",dir:"in",text:"不備の一覧では「給湯器の故障」に当たります。急ぎの程度は中です。まず給湯器のエラーの番号を撮って送って下さい。",at:"今日 19:41"}]}},
@@ -530,6 +601,9 @@ if(!S.autoMethod)S.autoMethod="メール"
 if(typeof S.elecTel!=="string")S.elecTel=""
 if(typeof S.elecNo!=="string")S.elecNo=""
 if(typeof S.elecMeter!=="string")S.elecMeter=""
+/* 建物データの移行：buildings が無い既存データは、平リストの rooms から1棟を自動生成する */
+function floorOfRoomNo(no){const n=parseInt(String(no).replace(/[^0-9]/g,""),10);if(isNaN(n))return 1;return n>=100?Math.floor(n/100):1}
+(function(){if(Array.isArray(S.buildings))return;const byFloor={};(Array.isArray(S.rooms)?S.rooms:[]).forEach(r=>{const no=String(r.room||"").replace(/号室/g,"").trim();if(!no)return;const f=floorOfRoomNo(no);const isStatus=(r.name==="入居中"||r.name==="空き室"||r.name==="店舗");const room={no:no,name:isStatus?"":(r.name||""),status:isStatus?r.name:"入居中"};(byFloor[f]=byFloor[f]||[]).push(room)});const floors=Object.keys(byFloor).map(Number).sort((a,b)=>a-b).map(f=>({floor:f,rooms:byFloor[f].sort((a,b)=>String(a.no).localeCompare(String(b.no),"ja",{numeric:true}))}));S.buildings=floors.length?[{id:"b1",name:"建物1",floors:floors}]:[];save()})()
 function save(){try{localStorage.setItem(LSKEY,JSON.stringify(S))}catch(e){}}
 function toast(t){const el=document.getElementById("toast");el.textContent=t;el.style.display="block";setTimeout(()=>el.style.display="none",2400)}
 function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))}
@@ -542,7 +616,7 @@ const TILES=[
  ["view-invoices","🧾","請求書","linear-gradient(135deg,#26c6da,#00838f)"],
  ["view-history","💬","やり取り記録","linear-gradient(135deg,#ec407a,#ad1457)"],
  ["view-family","💚","家族の見守り","linear-gradient(135deg,#66bb6a,#2e7d32)"],
- ["view-rooms","🏠","部屋の一覧","linear-gradient(135deg,#ffa726,#e65100)"],
+ ["view-buildings","🏢","建物と部屋","linear-gradient(135deg,#ffa726,#e65100)"],
  ["view-pricing","💰","料金の目安","linear-gradient(135deg,#26a69a,#00695c)"],
  ["view-sales","📣","営業用","linear-gradient(135deg,#ff7043,#d84315)"],
  ["view-settings","⚙️","設定","linear-gradient(135deg,#7e57c2,#4527a0)"]];
@@ -636,7 +710,7 @@ document.addEventListener("click",e=>{const b=e.target.closest("[data-pick]");if
   }else{toast("記録しました");go("view-home")}
  })});
 document.getElementById("invSave").addEventListener("click",()=>{const p=document.getElementById("invPayee").value.trim(),a=+document.getElementById("invAmount").value||0,d=document.getElementById("invDue").value;if(!p||!d){toast("支払い先と期限を入れて下さい");return}S.invoices.unshift({payee:p,amount:a,due:d,paid:false});S.tasks.unshift({id:"t"+Date.now(),title:p+" の支払い確認"+(a?"（"+a.toLocaleString()+"円）":""),due:d,steps:["請求書の金額と期限を確かめる","いつもの方法で支払う","払った印として、領収書か画面を撮って記録に残す","このタスクの「終わりました」を押す"],kind:"支払い"});save();toast("登録しました");go("view-home")});
-document.getElementById("venSave").addEventListener("click",()=>{const n=document.getElementById("venName").value.trim();if(!n){toast("会社名を入れて下さい");return}S.vendors.unshift({name:n,tel:document.getElementById("venTel").value.trim(),kind:document.getElementById("venKind").value.trim(),note:document.getElementById("venNote").value.trim(),cust:document.getElementById("venCust").value.trim(),meter:document.getElementById("venMeter").value.trim()});save();toast("名簿に登録しました");go("view-vendors")});
+document.getElementById("venSave").addEventListener("click",()=>{const n=document.getElementById("venName").value.trim();if(!n){toast("会社名を入れて下さい");return}S.vendors.unshift({name:n,tel:document.getElementById("venTel").value.trim(),kind:document.getElementById("venKind").value.trim(),person:document.getElementById("venPerson").value.trim(),address:document.getElementById("venAddr").value.trim(),url:document.getElementById("venUrl").value.trim(),note:document.getElementById("venNote").value.trim(),cust:document.getElementById("venCust").value.trim(),meter:document.getElementById("venMeter").value.trim()});save();toast("名簿に登録しました");go("view-vendors")});
 document.getElementById("othSave").addEventListener("click",()=>{S.history.unshift({at:todayStr(),text:"写真を記録："+(document.getElementById("othNote").value.trim()||"メモなし"),tag:"写真"});save();toast("記録しました");go("view-home")});
 
 /* ===== 業者への連絡と自動送信 ===== */
@@ -682,7 +756,7 @@ document.addEventListener("click",e=>{const b=e.target.closest("[data-notify]");
 /* ===== 各ページの表示 ===== */
 function render(){
  renderTasks();renderChatHome();if(curView==="view-chatroom")renderChatRoom();
- document.getElementById("vendorList").innerHTML=S.vendors.length?S.vendors.map(v=>'<div class="card"><div class="tt">🏢 '+esc(v.name)+'</div><div class="kv"><b>電話</b>'+esc(v.tel||"―")+'</div><div class="kv"><b>得意な仕事</b>'+esc(v.kind||"―")+'</div>'+(v.note?'<div class="kv"><b>メモ</b>'+esc(v.note)+'</div>':"")+(v.cust?'<div class="kv"><b>お客様番号</b>'+esc(v.cust)+'</div>':"")+(v.meter?'<div class="kv"><b>メーター番号</b>'+esc(v.meter)+'</div>':"")+'<div style="margin-top:8px"><a class="btn green" href="tel:'+esc(v.tel)+'">📞 電話する</a></div></div>').join(""):'<div class="card"><div class="tt">まだ業者が登録されていません</div><div class="tm">「名刺を撮って追加する」から、本物の業者を登録して下さい。</div></div>';
+ document.getElementById("vendorList").innerHTML=S.vendors.length?S.vendors.map(v=>'<div class="card"><div class="tt">🏢 '+esc(v.name)+'</div><div class="kv"><b>電話</b>'+esc(v.tel||"―")+'</div><div class="kv"><b>業務名</b>'+esc(v.kind||"―")+'</div>'+(v.person?'<div class="kv"><b>担当者名</b>'+esc(v.person)+'</div>':"")+(v.address?'<div class="kv"><b>店舗住所</b>'+esc(v.address)+'</div>':"")+(v.url?'<div class="kv"><b>ウェブ</b><a href="'+esc(/^https?:\/\//i.test(v.url)?v.url:"https://"+v.url)+'" target="_blank" rel="noopener">'+esc(v.url)+'</a></div>':"")+(v.note?'<div class="kv"><b>備考</b>'+esc(v.note)+'</div>':"")+(v.cust?'<div class="kv"><b>お客様番号</b>'+esc(v.cust)+'</div>':"")+(v.meter?'<div class="kv"><b>メーター番号</b>'+esc(v.meter)+'</div>':"")+'<div style="margin-top:8px"><a class="btn green" href="tel:'+esc(v.tel)+'">📞 電話する</a></div></div>').join(""):'<div class="card"><div class="tt">まだ業者が登録されていません</div><div class="tm">「名刺を撮って追加する」から、本物の業者を登録して下さい。</div></div>';
  const q=(document.getElementById("defectListSearch").value||"").trim();
  document.getElementById("defectList").innerHTML=DEFECTS.map((d,i)=>i).filter(i=>!q||(DEFECTS[i][0]+DEFECTS[i][1]+DEFECTS[i][3]).includes(q)).map(i=>defectCard(i,false)).join("");
  document.getElementById("keyList").innerHTML=S.keys.map(k=>'<div class="card"><div class="tt">🔑 '+esc(k.room)+'</div><div class="kv"><b>本数</b>'+esc(k.count)+'</div><div class="kv"><b>合鍵の場所</b>'+esc(k.place)+'</div>'+(k.note?'<div class="kv"><b>メモ</b>'+esc(k.note)+'</div>':"")+'</div>').join("");
@@ -691,7 +765,7 @@ function render(){
  document.getElementById("recordList").innerHTML=S.defects.length?S.defects.map(r=>'<div class="card"><div class="tm">'+esc(r.at)+'</div><div class="tt">'+esc(r.name)+'</div><div class="kv"><b>場所</b>'+esc(r.place)+'　<b>急ぎ</b><span class="urg '+urgClass(r.urg)+'">'+r.urg+'</span></div><div class="kv"><b>状態</b>'+(r.notified?esc(r.notified.vendor)+"へ"+esc(r.notified.method)+"で"+(r.notified.auto?"自動で":"")+"知らせ済み":"まだ知らせていません")+'</div><button class="btn '+(r.urg==="大"?"red":"")+'" data-notify="'+r.id+'" style="margin-top:8px">'+(r.notified?"内容と設定を確認":(r.urg==="大"?"🚨 送信の確認":"詳しく見る・業者へ知らせる"))+'</button></div>').join(""):'<div class="card"><div class="tt">まだ記録した不備はありません</div><div class="tm">「まず、撮る」から不備の写真を撮ると、ここに残ります。</div></div>';
  const od=S.tasks.filter(taskOverdue).length;
  document.getElementById("familyBody").innerHTML='<div class="card"><div class="tt">いまの様子</div><div class="kv"><b>未完了の事</b>'+S.tasks.length+'件'+(od?"（うち期限切れ "+od+"件）":"")+'</div><div class="kv"><b>新しい連絡</b>'+Object.values(S.chats).reduce((a,c)=>a+(c.unread||0),0)+'件</div></div>'+S.history.slice(0,5).map(h=>'<div class="card"><div class="tm">'+esc(h.at)+" ・ "+esc(h.tag)+'</div><div class="tt" style="font-size:16px">'+esc(h.text)+'</div></div>').join("");
- document.getElementById("roomList").innerHTML=S.rooms.map(r=>'<div class="card"><div class="tt">🏠 '+esc(r.room)+'</div><div class="kv"><b>状態</b>'+esc(r.name)+'</div>'+(r.note?'<div class="kv"><b>メモ</b>'+esc(r.note)+'</div>':"")+'</div>').join("");
+ renderBuildings();
  const et=document.getElementById("elecTel"),en=document.getElementById("elecNo"),em=document.getElementById("elecMeter");
  if(et&&document.activeElement!==et)et.value=S.elecTel;
  if(en&&document.activeElement!==en)en.value=S.elecNo;
@@ -704,7 +778,51 @@ document.getElementById("elecSave").addEventListener("click",()=>{S.elecTel=docu
 document.addEventListener("click",e=>{const b=e.target.closest("[data-paid]");if(!b)return;const v=S.invoices[+b.dataset.paid];v.paid=true;S.history.unshift({at:todayStr(),text:v.payee+" の支払い完了"+(v.amount?"（"+v.amount.toLocaleString()+"円）":""),tag:"支払い"});save();toast("記録しました");render()});
 document.getElementById("defectListSearch").addEventListener("input",render);
 document.getElementById("resetBtn").addEventListener("click",()=>{if(confirm("試作品の記録を全部消して、最初の状態に戻しますか？")){localStorage.removeItem(LSKEY);S=seed();save();toast("戻しました");go("view-home")}});
-document.getElementById("cleanBtn").addEventListener("click",()=>{if(confirm("見本データを全部消して、空の状態から使い始めますか？（電気の契約の保存内容は残ります）")){const keep={autoNotify:S.autoNotify,autoMethod:S.autoMethod,elecTel:S.elecTel,elecNo:S.elecNo,elecMeter:S.elecMeter};S={tasks:[],vendors:[],invoices:[],keys:[],rooms:[],chats:{},history:[],defects:[],autoNotify:keep.autoNotify,autoMethod:keep.autoMethod,elecTel:keep.elecTel,elecNo:keep.elecNo,elecMeter:keep.elecMeter};save();render();toast("見本データを消しました");go("view-home")}});
+document.getElementById("cleanBtn").addEventListener("click",()=>{if(confirm("見本データを全部消して、空の状態から使い始めますか？（電気の契約の保存内容は残ります）")){const keep={autoNotify:S.autoNotify,autoMethod:S.autoMethod,elecTel:S.elecTel,elecNo:S.elecNo,elecMeter:S.elecMeter};S={tasks:[],vendors:[],invoices:[],keys:[],rooms:[],buildings:[],chats:{},history:[],defects:[],autoNotify:keep.autoNotify,autoMethod:keep.autoMethod,elecTel:keep.elecTel,elecNo:keep.elecNo,elecMeter:keep.elecMeter};curBuilding=null;editRoom=null;save();render();toast("見本データを消しました");go("view-home")}});
+/* ===== 建物と部屋（立体断面図） ===== */
+let curBuilding=null,bldZoom=1,editRoom=null;
+function curBld(){if(!Array.isArray(S.buildings))return null;return S.buildings.find(b=>b.id===curBuilding)||null}
+function roomStatusClass(st){return st==="店舗"?"st-shop":st==="空き室"?"st-vac":"st-in"}
+function renderBuildings(){
+ const listEl=document.getElementById("buildingList");
+ if(listEl){listEl.innerHTML=(Array.isArray(S.buildings)&&S.buildings.length)?S.buildings.map(b=>{const rooms=b.floors.reduce((a,f)=>a+f.rooms.length,0);const vac=b.floors.reduce((a,f)=>a+f.rooms.filter(r=>r.status==="空き室").length,0);return '<button class="btile" data-bld="'+esc(b.id)+'"><div class="bn">🏢 '+esc(b.name)+'</div><div class="bm">'+b.floors.length+'階建て ・ 全'+rooms+'部屋 ・ 空き室 '+vac+'部屋<br>押すと断面図が見られます</div></button>'}).join(""):'<div class="card"><div class="tt">まだ建物が登録されていません</div><div class="tm">下の「建物を追加する」から、マンション名・アパート名を入れて下さい。</div></div>'}
+ const zl=document.getElementById("zoomLabel");if(zl)zl.textContent=Math.round(bldZoom*100)+"%";
+ if(curView!=="view-building")return;
+ const b=curBld();const stage=document.getElementById("bldStage");if(!stage)return;
+ document.getElementById("bldTitle").textContent=b?b.name:"建物";
+ if(!b){stage.innerHTML='<div class="card"><div class="tt">建物が選ばれていません</div><div class="tm">建物の一覧から選んで下さい。</div></div>';return}
+ const floors=[...b.floors].sort((a,c)=>c.floor-a.floor);
+ stage.innerHTML='<div class="bldbox" style="zoom:'+bldZoom+'"><div class="bldroof"></div>'
+ +floors.map(f=>'<div class="floorrow"><div class="floorlb">'+f.floor+'階</div><div class="floorrooms">'
+ +[...f.rooms].sort((a,c)=>String(a.no).localeCompare(String(c.no),"ja",{numeric:true})).map(r=>'<div class="roombox '+roomStatusClass(r.status)+(editRoom&&editRoom.bid===b.id&&editRoom.floor===f.floor&&editRoom.no===r.no?" sel":"")+'" data-roombox="'+f.floor+':'+esc(r.no)+'"><div class="rn">'+esc(r.no)+'号室</div><div class="rname">'+esc(r.name||(r.status==="店舗"?"（店舗名なし）":r.status==="入居中"?"（名前なし）":""))+'</div><div class="rst">'+esc(r.status)+'</div></div>').join("")
+ +'</div></div>').join("")
+ +'<div class="bldground"></div></div>'
+ +(floors.length?"":'<div class="card"><div class="tt">まだ部屋がありません</div><div class="tm">下の「部屋をまとめて追加する」から、階と部屋番号の範囲を入れて下さい。</div></div>');
+}
+document.addEventListener("click",e=>{
+ const bt=e.target.closest("[data-bld]");if(bt){curBuilding=bt.dataset.bld;editRoom=null;document.getElementById("roomEditCard").style.display="none";go("view-building");return}
+ const rb=e.target.closest("[data-roombox]");if(rb){const b=curBld();if(!b)return;const parts=rb.dataset.roombox.split(":");const fl=+parts[0],no=parts.slice(1).join(":");const fe=b.floors.find(f=>f.floor===fl);const room=fe?fe.rooms.find(r=>r.no===no):null;if(!room)return;editRoom={bid:b.id,floor:fl,no:no};document.getElementById("reTitle").textContent=no+"号室 の編集（"+fl+"階）";document.getElementById("reName").value=room.name||"";document.getElementById("reStatus").value=room.status||"入居中";const card=document.getElementById("roomEditCard");card.style.display="block";renderBuildings();card.scrollIntoView({behavior:"smooth",block:"center"})}
+});
+document.getElementById("bldAdd").addEventListener("click",()=>{const n=document.getElementById("bldName").value.trim();if(!n){toast("建物の名前を入れて下さい");return}if(!Array.isArray(S.buildings))S.buildings=[];S.buildings.push({id:"b"+Date.now(),name:n,floors:[]});document.getElementById("bldName").value="";save();render();toast("建物を追加しました")});
+document.getElementById("bldBackList").addEventListener("click",()=>go("view-buildings"));
+document.getElementById("zoomIn").addEventListener("click",()=>{bldZoom=Math.min(1.8,Math.round((bldZoom+0.2)*10)/10);renderBuildings()});
+document.getElementById("zoomOut").addEventListener("click",()=>{bldZoom=Math.max(0.6,Math.round((bldZoom-0.2)*10)/10);renderBuildings()});
+document.getElementById("rgAdd").addEventListener("click",()=>{
+ const b=curBld();if(!b){toast("建物が選ばれていません");return}
+ const F=parseInt(document.getElementById("rgFloor").value,10),A=parseInt(document.getElementById("rgStart").value,10),B=parseInt(document.getElementById("rgEnd").value,10);
+ if(isNaN(F)||isNaN(A)||isNaN(B)){toast("階と、開始・終わりの部屋番号を入れて下さい");return}
+ const lo=Math.min(A,B),hi=Math.max(A,B);
+ if(hi-lo+1>60){toast("一度に追加できるのは60部屋までです");return}
+ let fe=b.floors.find(f=>f.floor===F);if(!fe){fe={floor:F,rooms:[]};b.floors.push(fe);b.floors.sort((a,c)=>a.floor-c.floor)}
+ let added=0;for(let n=lo;n<=hi;n++){const no=String(n);if(fe.rooms.some(r=>r.no===no))continue;fe.rooms.push({no:no,name:"",status:"空き室"});added++}
+ fe.rooms.sort((a,c)=>String(a.no).localeCompare(String(c.no),"ja",{numeric:true}));
+ save();render();toast(added?added+"部屋を追加しました":"その範囲の部屋は、もう全部あります");
+});
+function editTarget(){const b=curBld();if(!b||!editRoom)return null;const fe=b.floors.find(f=>f.floor===editRoom.floor);if(!fe)return null;const room=fe.rooms.find(r=>r.no===editRoom.no);return room?{fe:fe,room:room}:null}
+document.getElementById("reSave").addEventListener("click",()=>{const t=editTarget();if(!t)return;t.room.name=document.getElementById("reName").value.trim();t.room.status=document.getElementById("reStatus").value;save();render();toast("保存しました")});
+document.getElementById("reDel").addEventListener("click",()=>{const t=editTarget();if(!t)return;if(!confirm(editRoom.no+"号室を消しますか？"))return;t.fe.rooms=t.fe.rooms.filter(r=>r.no!==editRoom.no);editRoom=null;document.getElementById("roomEditCard").style.display="none";save();render();toast("部屋を消しました")});
+document.getElementById("reClose").addEventListener("click",()=>{editRoom=null;document.getElementById("roomEditCard").style.display="none";renderBuildings()});
+document.getElementById("bldDel").addEventListener("click",()=>{const b=curBld();if(!b)return;if(!confirm("建物「"+b.name+"」と、その部屋の記録を全部消しますか？"))return;S.buildings=S.buildings.filter(x=>x.id!==b.id);curBuilding=null;editRoom=null;save();toast("建物を消しました");go("view-buildings")});
 /* ===== 料金の目安 ===== */
 const PR_OCC=[0.95,0.90,0.85,0.82,0.78],PR_MAINT=[0.10,0.15,0.20,0.25,0.30];
 const REFKEY="oyaMimamoriRefV1";
