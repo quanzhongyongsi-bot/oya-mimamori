@@ -99,6 +99,27 @@ body.tenant #tenantApp{display:block}
 .roombox.sel{outline:4px solid #e53935;outline-offset:1px}
 .zoomrow{display:flex;align-items:center;gap:10px;margin-top:12px}
 .zoomrow .btn{font-size:20px;padding:8px 20px}
+.tile{position:relative}
+.tilebadge{position:absolute;top:-8px;right:-6px;background:#e53935;color:#fff;border-radius:999px;padding:2px 9px;font-size:13px;font-weight:800;border:2px solid #fff;box-shadow:0 3px 7px rgba(0,0,0,.3);z-index:2}
+.mailchip{display:inline-block;border-radius:999px;padding:2px 11px;font-size:13.5px;font-weight:800;color:#fff;white-space:nowrap}
+.mailchip.urgent{background:#e53935}
+.mailchip.check{background:#ef6c00}
+.mailchip.info{background:#1976d2}
+.mailchip.other{background:#78909c}
+.mailcard{border-left:8px solid #78909c}
+.mailcard.urgent{border-left-color:#e53935}
+.mailcard.check{border-left-color:#ef6c00}
+.mailcard.info{border-left-color:#1976d2}
+.mailcard.other{border-left-color:#78909c}
+.mailcard.done{opacity:.6}
+.mailthumb{width:100%;border-radius:10px;margin-top:8px}
+.catbtn{border:2px solid #c3d0de;background:#fff;border-radius:999px;padding:5px 11px;font-size:13.5px;font-weight:700;cursor:pointer;margin:4px 4px 0 0;color:#40536a}
+.catbtn.sel-urgent{background:#e53935;border-color:#e53935;color:#fff}
+.catbtn.sel-check{background:#ef6c00;border-color:#ef6c00;color:#fff}
+.catbtn.sel-info{background:#1976d2;border-color:#1976d2;color:#fff}
+.catbtn.sel-other{background:#78909c;border-color:#78909c;color:#fff}
+.checkok{color:#2e7d32;font-weight:800}
+.checkng{color:#c62828;font-weight:800}
 </style>
 </head>
 <body>
@@ -135,13 +156,13 @@ body.tenant #tenantApp{display:block}
     <button class="btn big gray" id="tPhotoCancel" style="margin-top:10px;width:100%">やめる</button>
   </div>
 
-  <a href="https://line.me/" target="_blank" rel="noopener" style="text-decoration:none">
+  <a href="https://line.me/" id="tLineLink" target="_blank" rel="noopener" style="text-decoration:none">
     <button class="chatbtn">
       <div style="font-size:36px">💬</div>
       <div class="t"><b>LINEで話す</b><span>オーナーとのLINEが開きます</span></div>
     </button>
   </a>
-  <div class="small" style="margin-top:6px">※試作品では、LINEの接続はまだです。本番では、この建物専用のLINEにつながります。</div>
+  <div class="small" id="tLineNote" style="margin-top:6px">※試作品では、LINEの接続はまだです。本番では、この建物専用のLINEにつながります。</div>
 
   <div class="notice">
     <h2>📢 オーナーからのお知らせ</h2>
@@ -183,6 +204,10 @@ body.tenant #tenantApp{display:block}
 <!-- ホーム -->
 <section class="view active" id="view-home">
   <h1>大家さん見守り</h1>
+  <div class="card" id="ownerBanner" style="display:none;margin-top:0;border:2px solid #2e9e4f;background:#f1f8e9">
+    <div class="tt" id="ownerBannerText"></div>
+    <div class="tm">このアプリの記録とLINEリンクは、この大家さん専用に分かれています。他の大家さんの物とは混ざりません。</div>
+  </div>
   <button class="hero" id="heroBtn">
     <div class="cam">📷</div>
     <div class="big">まず、撮る</div>
@@ -307,6 +332,42 @@ body.tenant #tenantApp{display:block}
   <h1>請求書の一覧</h1>
   <div id="invoiceList"></div>
   <button class="btn big" id="invoiceAdd" style="margin-top:14px;width:100%;background:#00838f">📷 請求書を撮って追加する</button>
+</section>
+
+<!-- 郵送物 -->
+<section class="view" id="view-mail">
+  <h1>✉️ 郵送物</h1>
+  <div class="card" id="mailIntro" style="display:none;border:2px solid #5c6bc0;background:#e8eaf6">
+    <div class="tt">❓ このページの使い方</div>
+    <div class="tm">毎月届いた郵送物（封筒やハガキ）を写真に撮って登録すると、差出人と件名の言葉から、次の4つに自動で振り分けます。<br>🔴 <b>直ぐ対応する物</b>（支払い・請求・期限など）／🟠 <b>要確認</b>（本人確認・提出・面談など）／🔵 <b>お知らせなど</b>（案内・広報）／⚪ <b>その他</b><br>自動の判定は目安です。違っていたら、一覧のボタンでいつでも変えられます。対応が終わったら「対応しました」を押して下さい。未対応の「直ぐ対応する物」と「要確認」の数は、ホームの「郵送物」のボタンに赤い印で出ます。</div>
+    <button class="btn" id="mailIntroClose" style="margin-top:10px;background:#5c6bc0">分かりました</button>
+  </div>
+
+  <div class="card">
+    <div class="tt">📷 郵送物を登録する</div>
+    <div class="tm">封筒やハガキの、差出人と件名が読める面を撮って下さい。</div>
+    <button class="btn big" id="mailPhotoBtn" style="margin-top:10px;width:100%;background:#5c6bc0">📷 写真を撮る・選ぶ</button>
+    <input type="file" id="mailPhotoInput" accept="image/*" style="display:none">
+    <img class="photoPrev" id="mailPhotoPrev" alt="郵送物の写真">
+    <label>差出人<input type="text" id="mailSender" placeholder="例：東京電力／市役所／保険会社"></label>
+    <label>件名・書いてあること<input type="text" id="mailSubject" placeholder="例：電気料金の請求書／本人確認のお願い"></label>
+    <div class="kv" id="mailAuto" style="margin-top:10px"></div>
+    <label>分類（自動の判定を、そのまま使うか変えられます）</label>
+    <select id="mailCat">
+      <option value="urgent">🔴 直ぐ対応する物</option>
+      <option value="check">🟠 要確認</option>
+      <option value="info">🔵 お知らせなど</option>
+      <option value="other">⚪ その他</option>
+    </select>
+    <button class="btn big green" id="mailSave" style="margin-top:14px;width:100%">登録する</button>
+    <div class="small" style="margin-top:8px">写真が無くても、差出人と件名だけでも登録できます。分類は、登録した後からでも変えられます。</div>
+  </div>
+
+  <div class="secttl">今月の郵送物 <span class="badge" id="mailBadge" style="display:none"></span></div>
+  <div id="mailList"></div>
+  <div id="mailPast"></div>
+
+  <button class="btn gray" id="mailHelp" style="margin-top:18px;width:100%">❓ このページの説明を見る</button>
 </section>
 
 <!-- やり取り記録 -->
@@ -494,6 +555,19 @@ body.tenant #tenantApp{display:block}
 <!-- 設定 -->
 <section class="view" id="view-settings">
   <h1>設定</h1>
+  <div class="card"><div class="tt">🏠 大家さんとLINEの設定</div>
+    <div class="tm">このアプリは、1人の大家さんに1つだけ発行します。大家さんのお名前と、この建物専用のLINEグループの招待リンクを入れて下さい。別の大家さんのアプリとは、記録もリンクも混ざりません。</div>
+    <label>大家さんのお名前<input type="text" id="ownName" placeholder="例：犬塚 勇司"></label>
+    <label>LINEグループ名（LINEに表示されている名前）<input type="text" id="lineGroupName" placeholder="例：パレアナビル 大家さん見守り"></label>
+    <label>LINEグループの招待URL<input type="text" id="lineUrl" inputmode="url" placeholder="例：https://line.me/R/ti/g/〇〇〇〇"></label>
+    <button class="btn big green" id="ownSave" style="margin-top:12px;width:100%">保存する</button>
+    <button class="btn big" id="lineCheckBtn" style="margin-top:10px;width:100%;background:#06b84d">🔍 リンクチェックをする</button>
+    <div id="lineCheckResult" style="margin-top:10px"></div>
+  </div>
+  <div class="card"><div class="tt">📋 このアプリの発行情報</div>
+    <div class="tm">このアプリが、誰の・どの建物の専用かの一覧です。他のグループとリンクしていないか、目で確認できます。</div>
+    <div id="issueInfo"></div>
+  </div>
   <div class="card"><div class="tt">⚡ 電気の契約</div>
     <div class="tm">停電や支払いのことで電力会社へ電話するときに必要になる番号です。検針票や請求書に書いてあります。一度入れて保存すれば、この端末に残ります。</div>
     <label>契約の電話番号<input type="tel" id="elecTel" inputmode="tel" placeholder="例：0120-000-000"></label>
@@ -512,7 +586,7 @@ body.tenant #tenantApp{display:block}
     <div class="tm">画面と記録の動きを確認する試作品です。写真の自動読み取り、AIの判定、LINEとの本物の連携は、次の段階で繋ぎます。記録はこの端末の中に保存されます。</div>
   </div>
   <button class="btn big green" id="cleanBtn" style="margin-top:14px;width:100%">見本データを消して使い始める</button>
-  <div class="small" style="margin-top:6px">見本の業者・タスク・請求書・鍵・部屋・連絡・履歴が全部消えて、空の状態から本物の登録を始められます。電気の契約の保存内容は残ります。</div>
+  <div class="small" style="margin-top:6px">見本の業者・タスク・請求書・鍵・部屋・連絡・履歴・郵送物が全部消えて、空の状態から本物の登録を始められます。電気の契約と、大家さん・LINEの設定は残ります。</div>
   <button class="btn red" id="resetBtn" style="margin-top:14px">試作品の記録を全部消す（見本に戻す）</button>
 </section>
 
@@ -557,7 +631,11 @@ const DEFECTS=[
 ["その他","騒音・共用部のマナー問題","小","（まず記録）","日時と内容を記録に残す。業者ではなく記録と話し合いの対象"],
 ["その他","敷地内の不審物・不法駐車","小","（記録のうえ必要なら警察）","写真と日時を記録"]
 ];
-const LSKEY="oyaMimamoriV1";
+/* 大家さん識別子（?oid=）: 1人の大家さんに1つの専用URLを発行し、保存先を分ける。
+   oid が付いたURLで開くと、その大家さん専用の保存場所（キー）だけを使う。
+   oid 無しは従来のキー（既存ユーザーの記録をそのまま引き継ぐ）。 */
+const OID=(function(){try{return (new URLSearchParams(location.search).get("oid")||"").replace(/[^A-Za-z0-9_-]/g,"")}catch(e){return ""}})();
+const LSKEY=OID?("oyaMimamoriV1_"+OID):"oyaMimamoriV1";
 function todayStr(){const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
 function plusDays(n){const d=new Date();d.setDate(d.getDate()+n);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
 function seed(){return {
@@ -590,6 +668,13 @@ function seed(){return {
   {at:plusDays(-20),text:"共用部の停電 → 電力会社へ連絡 → 支払い忘れと判明し、その日に復旧",tag:"不備"},
   {at:plusDays(-6),text:"ゴミ置き場の扉の破損 → 佐藤リフォームへ連絡 → 修理完了",tag:"業者"}],
  defects:[],
+ mails:[],
+ ownerName:"",
+ ownerId:("o"+Date.now().toString(36)+Math.floor(Math.random()*1e4).toString(36)),
+ lineGroupName:"",
+ lineUrl:"",
+ lineCheck:null,
+ mailIntroSeen:false,
  autoNotify:true,
  autoMethod:"メール"
 }}
@@ -601,6 +686,15 @@ if(!S.autoMethod)S.autoMethod="メール"
 if(typeof S.elecTel!=="string")S.elecTel=""
 if(typeof S.elecNo!=="string")S.elecNo=""
 if(typeof S.elecMeter!=="string")S.elecMeter=""
+/* 郵送物・大家さん発行情報の移行（既存データに不足分を足す） */
+if(!Array.isArray(S.mails))S.mails=[]
+if(typeof S.ownerName!=="string")S.ownerName=""
+if(OID)S.ownerId=OID
+else if(typeof S.ownerId!=="string"||!S.ownerId)S.ownerId=("o"+Date.now().toString(36)+Math.floor(Math.random()*1e4).toString(36))
+if(typeof S.lineGroupName!=="string")S.lineGroupName=""
+if(typeof S.lineUrl!=="string")S.lineUrl=""
+if(!("lineCheck" in S))S.lineCheck=null
+if(typeof S.mailIntroSeen!=="boolean")S.mailIntroSeen=false
 /* 建物データの移行：buildings が無い既存データは、平リストの rooms から1棟を自動生成する */
 function floorOfRoomNo(no){const n=parseInt(String(no).replace(/[^0-9]/g,""),10);if(isNaN(n))return 1;return n>=100?Math.floor(n/100):1}
 (function(){if(Array.isArray(S.buildings))return;const byFloor={};(Array.isArray(S.rooms)?S.rooms:[]).forEach(r=>{const no=String(r.room||"").replace(/号室/g,"").trim();if(!no)return;const f=floorOfRoomNo(no);const isStatus=(r.name==="入居中"||r.name==="空き室"||r.name==="店舗");const room={no:no,name:isStatus?"":(r.name||""),status:isStatus?r.name:"入居中"};(byFloor[f]=byFloor[f]||[]).push(room)});const floors=Object.keys(byFloor).map(Number).sort((a,b)=>a-b).map(f=>({floor:f,rooms:byFloor[f].sort((a,b)=>String(a.no).localeCompare(String(b.no),"ja",{numeric:true}))}));S.buildings=floors.length?[{id:"b1",name:"建物1",floors:floors}]:[];save()})()
@@ -614,6 +708,7 @@ const TILES=[
  ["view-records","🚨","不備の記録","linear-gradient(135deg,#ef5350,#b71c1c)"],
  ["view-keys","🔑","鍵の台帳","linear-gradient(135deg,#ffca28,#f57f17)"],
  ["view-invoices","🧾","請求書","linear-gradient(135deg,#26c6da,#00838f)"],
+ ["view-mail","✉️","郵送物","linear-gradient(135deg,#5c6bc0,#283593)"],
  ["view-history","💬","やり取り記録","linear-gradient(135deg,#ec407a,#ad1457)"],
  ["view-family","💚","家族の見守り","linear-gradient(135deg,#66bb6a,#2e7d32)"],
  ["view-buildings","🏢","建物と部屋","linear-gradient(135deg,#ffa726,#e65100)"],
@@ -627,7 +722,7 @@ document.addEventListener("click",e=>{const t=e.target.closest("[data-go]");if(t
 let tsX=0,tsY=0;
 document.addEventListener("touchstart",e=>{tsX=e.touches[0].clientX;tsY=e.touches[0].clientY},{passive:true});
 document.addEventListener("touchend",e=>{if(curView==="view-home")return;const dx=e.changedTouches[0].clientX-tsX,dy=e.changedTouches[0].clientY-tsY;if(Math.abs(dx)>70&&Math.abs(dy)<Math.abs(dx)*0.6)go("view-home")},{passive:true});
-document.getElementById("tileGrid").innerHTML=TILES.map(t=>'<button class="tile" data-go="'+t[0]+'" style="background:'+t[3]+'"><div class="ic">'+t[1]+'</div><div class="lb">'+t[2]+'</div></button>').join("");
+document.getElementById("tileGrid").innerHTML=TILES.map(t=>'<button class="tile" data-go="'+t[0]+'" style="background:'+t[3]+'"><div class="ic">'+t[1]+'</div><div class="lb">'+t[2]+'</div><span class="tilebadge" id="tileBadge-'+t[0]+'" style="display:none"></span></button>').join("");
 
 /* ===== お知らせ（タスク） ===== */
 let curTask=null;
@@ -766,6 +861,7 @@ function render(){
  const od=S.tasks.filter(taskOverdue).length;
  document.getElementById("familyBody").innerHTML='<div class="card"><div class="tt">いまの様子</div><div class="kv"><b>未完了の事</b>'+S.tasks.length+'件'+(od?"（うち期限切れ "+od+"件）":"")+'</div><div class="kv"><b>新しい連絡</b>'+Object.values(S.chats).reduce((a,c)=>a+(c.unread||0),0)+'件</div></div>'+S.history.slice(0,5).map(h=>'<div class="card"><div class="tm">'+esc(h.at)+" ・ "+esc(h.tag)+'</div><div class="tt" style="font-size:16px">'+esc(h.text)+'</div></div>').join("");
  renderBuildings();
+ renderOwnerBanner();renderMail();renderOwnerSettings();
  const et=document.getElementById("elecTel"),en=document.getElementById("elecNo"),em=document.getElementById("elecMeter");
  if(et&&document.activeElement!==et)et.value=S.elecTel;
  if(en&&document.activeElement!==en)en.value=S.elecNo;
@@ -775,10 +871,152 @@ function render(){
  document.getElementById("elecNow").textContent=(S.elecTel||S.elecNo||S.elecMeter)?("保存中：電話番号 "+(S.elecTel||"未入力")+" ／ お客様番号 "+(S.elecNo||"未入力")+" ／ メーター番号 "+(S.elecMeter||"未入力")):"まだ保存されていません";
 }
 document.getElementById("elecSave").addEventListener("click",()=>{S.elecTel=document.getElementById("elecTel").value.trim();S.elecNo=document.getElementById("elecNo").value.trim();S.elecMeter=document.getElementById("elecMeter").value.trim();save();render();toast("電気の契約を保存しました")});
+
+/* ===== 大家さんの発行情報（1大家さん＝1アプリURL） ===== */
+function dedicatedUrl(){return location.origin+location.pathname+"?owner=1&oid="+encodeURIComponent(S.ownerId||OID||"")}
+function ownerLabel(){const b=(Array.isArray(S.buildings)&&S.buildings.length)?S.buildings[0].name:"";const parts=[];if(S.ownerName)parts.push(S.ownerName+" さん");if(b)parts.push(b);return parts.join("／")}
+function renderOwnerBanner(){
+ const el=document.getElementById("ownerBanner");if(!el)return;
+ const lb=ownerLabel();
+ if(lb){el.style.display="block";document.getElementById("ownerBannerText").textContent="このアプリは "+lb+" 専用です"}
+ else{el.style.display="none"}
+}
+function renderOwnerSettings(){
+ const on=document.getElementById("ownName"),lg=document.getElementById("lineGroupName"),lu=document.getElementById("lineUrl");
+ if(on&&document.activeElement!==on)on.value=S.ownerName;
+ if(lg&&document.activeElement!==lg)lg.value=S.lineGroupName;
+ if(lu&&document.activeElement!==lu)lu.value=S.lineUrl;
+ const lc=S.lineCheck;
+ const lcr=document.getElementById("lineCheckResult");
+ if(lcr){lcr.innerHTML=lc?('<div class="kv"><b>前回のチェック</b>'+esc(lc.at)+'</div>'+(lc.ok?'<div class="checkok">✅ 不備はありませんでした</div>':('<div class="checkng">⚠️ 不備があります</div>'+lc.issues.map(i=>'<div class="kv">・'+esc(i)+'</div>').join("")))):'<div class="small">まだリンクチェックをしていません。「リンクチェックをする」を押して下さい。</div>'}
+ const ii=document.getElementById("issueInfo");
+ if(ii){
+  const bnames=(Array.isArray(S.buildings)&&S.buildings.length)?S.buildings.map(b=>b.name).join("、"):"（建物は未登録です）";
+  ii.innerHTML=
+   '<div class="kv"><b>大家さん</b>'+esc(S.ownerName||"（未登録）")+'</div>'
+  +'<div class="kv"><b>建物</b>'+esc(bnames)+'</div>'
+  +'<div class="kv"><b>専用URL</b><span style="word-break:break-all">'+esc(dedicatedUrl())+'</span></div>'
+  +'<div class="kv"><b>識別子</b>'+esc(S.ownerId||OID||"")+'</div>'
+  +'<div class="kv"><b>LINEグループ</b>'+esc(S.lineGroupName||"（未登録）")+'</div>'
+  +'<div class="kv"><b>LINE招待URL</b>'+(S.lineUrl?'<span style="word-break:break-all">'+esc(S.lineUrl)+'</span>':"（未登録）")+'</div>'
+  +'<div class="kv"><b>前回チェック</b>'+(lc?(esc(lc.at)+" ／ "+(lc.ok?"不備なし":"不備 "+lc.issues.length+"件")):"まだしていません")+'</div>'
+  +'<div class="small" style="margin-top:8px">このURL（識別子つき）で開いたアプリは、この大家さん専用の保存場所だけを使います。別の大家さんのURLで開けば、記録もLINEリンクも別々に保たれます。</div>';
+ }
+}
+document.getElementById("ownSave").addEventListener("click",()=>{S.ownerName=document.getElementById("ownName").value.trim();S.lineGroupName=document.getElementById("lineGroupName").value.trim();S.lineUrl=document.getElementById("lineUrl").value.trim();save();render();toast("大家さんとLINEの設定を保存しました")});
+/* ===== LINEリンクチェック ===== */
+function runLineCheck(){
+ const issues=[];
+ const url=(S.lineUrl||"").trim();
+ if(!url){issues.push("LINEグループの招待URLが登録されていません")}
+ else{
+  let u=null;try{u=new URL(url)}catch(e){u=null}
+  if(!u){issues.push("招待URLの形が正しくありません（URLとして読み取れませんでした）")}
+  else{
+   if(u.protocol!=="https:")issues.push("招待URLが https で始まっていません");
+   if(u.hostname!=="line.me")issues.push("招待URLのドメインが line.me ではありません（今のドメイン: "+u.hostname+"）。別のサービスのリンクの可能性があります");
+   else if(!/^\/R\/ti\/g\//.test(u.pathname))issues.push("line.me ではありますが、グループ招待リンクの形（line.me/R/ti/g/…）と違います");
+  }
+ }
+ const gn=(S.lineGroupName||"").trim();
+ if(!gn){issues.push("LINEグループ名が登録されていません（どのグループのリンクか照合できません）")}
+ else{
+  const names=[];if(S.ownerName)names.push(S.ownerName);(Array.isArray(S.buildings)?S.buildings:[]).forEach(b=>{if(b.name)names.push(b.name)});
+  if(!names.length){issues.push("大家さんのお名前と建物名が未登録のため、グループ名と照合できません")}
+  else if(!names.some(n=>gn.includes(n)||n.includes(gn))){issues.push("グループ名「"+gn+"」に、大家さん名・建物名（"+names.join("、")+"）が含まれていません。別のグループのリンクを登録している可能性があります")}
+ }
+ const now=new Date();const at=now.getFullYear()+"-"+String(now.getMonth()+1).padStart(2,"0")+"-"+String(now.getDate()).padStart(2,"0")+" "+String(now.getHours()).padStart(2,"0")+":"+String(now.getMinutes()).padStart(2,"0");
+ S.lineCheck={at:at,ok:issues.length===0,issues:issues};
+ save();render();
+ toast(issues.length?("リンクチェック：不備が "+issues.length+" 件あります"):("リンクチェック：不備はありませんでした"));
+}
+document.getElementById("lineCheckBtn").addEventListener("click",()=>{S.ownerName=document.getElementById("ownName").value.trim();S.lineGroupName=document.getElementById("lineGroupName").value.trim();S.lineUrl=document.getElementById("lineUrl").value.trim();save();runLineCheck()});
+
+/* ===== 郵送物（写メ分類） ===== */
+const MAIL_CATS={urgent:{label:"直ぐ対応する物",chip:"🔴 直ぐ対応する物"},check:{label:"要確認",chip:"🟠 要確認"},info:{label:"お知らせなど",chip:"🔵 お知らせなど"},other:{label:"その他",chip:"⚪ その他"}};
+const MAIL_KW_URGENT=["支払","請求","督促","期限","契約更新","更新手続","解約","裁判所","税金","保険料","納付","滞納","催告","差押","差し押さえ","未納","振込","料金","電気代","ガス代","水道代","督促状","請求書","支払期限","納税","固定資産税","住民税","所得税","相続税","年金保険料","健康保険料","介護保険料"];
+const MAIL_KW_CHECK=["本人確認","提出書類","提出","回答","面談","検査","立会い","立会","確認ください","ご確認","確認のお願い","申請","届出","届け出","点検","調査","訪問","面接","返信","要返答","手続きのお願い","登録情報","変更届"];
+const MAIL_KW_INFO=["案内","お知らせ","広報","ニュースレター","ご案内","キャンペーン","広告","チラシ","セミナー","イベント","会報","だより","情報誌"];
+function classifyMail(sender,subject){
+ const t=((sender||"")+" "+(subject||""));
+ if(MAIL_KW_URGENT.some(k=>t.includes(k)))return "urgent";
+ if(MAIL_KW_CHECK.some(k=>t.includes(k)))return "check";
+ if(MAIL_KW_INFO.some(k=>t.includes(k)))return "info";
+ return "other";
+}
+let mailPhoto="",mailCatTouched=false;
+function mailPendingCount(){return (S.mails||[]).filter(m=>!m.done&&(m.cat==="urgent"||m.cat==="check")).length}
+function renderMail(){
+ const intro=document.getElementById("mailIntro");
+ if(intro)intro.style.display=S.mailIntroSeen?"none":"block";
+ const pc=mailPendingCount();
+ const tb=document.getElementById("tileBadge-view-mail");
+ if(tb){tb.style.display=pc?"inline-block":"none";tb.textContent=pc+"件"}
+ const mb=document.getElementById("mailBadge");
+ if(mb){mb.style.display=pc?"inline-block":"none";mb.textContent="未対応 "+pc+"件"}
+ const auto=document.getElementById("mailAuto");
+ if(auto&&curView==="view-mail"){
+  const s=document.getElementById("mailSender").value,sub=document.getElementById("mailSubject").value;
+  if(s.trim()||sub.trim()){const c=classifyMail(s,sub);auto.innerHTML='<b>自動の判定</b><span class="mailchip '+c+'">'+MAIL_CATS[c].chip+'</span> <span class="small">（目安です。下の分類で変えられます）</span>'}
+  else auto.innerHTML="";
+ }
+ const listEl=document.getElementById("mailList"),pastEl=document.getElementById("mailPast");
+ if(!listEl)return;
+ const nowM=todayStr().slice(0,7);
+ const card=m=>{
+  const catBtns=Object.keys(MAIL_CATS).map(c=>'<button class="catbtn'+(m.cat===c?(" sel-"+c):"")+'" data-mailcat="'+m.id+':'+c+'">'+MAIL_CATS[c].label+'</button>').join("");
+  return '<div class="card mailcard '+m.cat+(m.done?" done":"")+'">'
+  +'<div><span class="mailchip '+m.cat+'">'+MAIL_CATS[m.cat].chip+'</span> <span class="tm">'+esc(m.date)+'</span>'+(m.done?' <span class="checkok">✅ 対応済み</span>':"")+'</div>'
+  +'<div class="tt" style="margin-top:6px">'+esc(m.subject||"（件名なし）")+'</div>'
+  +'<div class="kv"><b>差出人</b>'+esc(m.sender||"―")+'</div>'
+  +(m.photo?'<img class="mailthumb" src="'+m.photo+'" alt="郵送物の写真">':"")
+  +'<div style="margin-top:8px">'+catBtns+'</div>'
+  +'<div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap">'
+  +(m.done?'<button class="btn gray" data-maildone="'+m.id+'">未対応に戻す</button>':'<button class="btn green" data-maildone="'+m.id+'">✓ 対応しました</button>')
+  +'<button class="btn red" data-maildel="'+m.id+'">消す</button></div></div>';
+ };
+ const cur=(S.mails||[]).filter(m=>(m.date||"").slice(0,7)===nowM);
+ const past=(S.mails||[]).filter(m=>(m.date||"").slice(0,7)!==nowM);
+ listEl.innerHTML=cur.length?cur.map(card).join(""):'<div class="card"><div class="tt">今月の郵送物は、まだ登録されていません</div><div class="tm">届いた郵送物は、上の「写真を撮る・選ぶ」から登録して下さい。</div></div>';
+ const months=[...new Set(past.map(m=>(m.date||"").slice(0,7)))].sort().reverse();
+ pastEl.innerHTML=months.map(mo=>'<div class="secttl">'+esc(mo.replace("-","年"))+'月の郵送物</div>'+past.filter(m=>(m.date||"").slice(0,7)===mo).map(card).join("")).join("");
+}
+document.getElementById("mailPhotoBtn").addEventListener("click",()=>document.getElementById("mailPhotoInput").click());
+document.getElementById("mailPhotoInput").addEventListener("change",e=>{
+ const f=e.target.files[0];if(!f)return;
+ const img=new Image();
+ img.onload=function(){const cv=document.createElement("canvas");const sc=Math.min(1,900/Math.max(img.width,img.height));cv.width=Math.round(img.width*sc);cv.height=Math.round(img.height*sc);cv.getContext("2d").drawImage(img,0,0,cv.width,cv.height);mailPhoto=cv.toDataURL("image/jpeg",0.72);const pv=document.getElementById("mailPhotoPrev");pv.src=mailPhoto;pv.style.display="block";URL.revokeObjectURL(img.src)};
+ img.src=URL.createObjectURL(f);e.target.value="";
+});
+function mailAutoSync(){if(mailCatTouched)return;const c=classifyMail(document.getElementById("mailSender").value,document.getElementById("mailSubject").value);document.getElementById("mailCat").value=c;renderMail()}
+document.getElementById("mailSender").addEventListener("input",mailAutoSync);
+document.getElementById("mailSubject").addEventListener("input",mailAutoSync);
+document.getElementById("mailCat").addEventListener("change",()=>{mailCatTouched=true});
+document.getElementById("mailSave").addEventListener("click",()=>{
+ const sender=document.getElementById("mailSender").value.trim(),subject=document.getElementById("mailSubject").value.trim();
+ if(!mailPhoto&&!sender&&!subject){toast("写真を撮るか、差出人と件名を入れて下さい");return}
+ const cat=document.getElementById("mailCat").value;
+ if(!Array.isArray(S.mails))S.mails=[];
+ S.mails.unshift({id:"m"+Date.now(),date:todayStr(),sender:sender,subject:subject,cat:cat,auto:cat===classifyMail(sender,subject),done:false,photo:mailPhoto});
+ S.history.unshift({at:todayStr(),text:"郵送物を登録：「"+(subject||sender||"写真")+"」（"+MAIL_CATS[cat].label+"）",tag:"郵送物"});
+ save();
+ mailPhoto="";mailCatTouched=false;
+ document.getElementById("mailPhotoPrev").style.display="none";
+ document.getElementById("mailSender").value="";document.getElementById("mailSubject").value="";
+ document.getElementById("mailCat").value="other";
+ render();toast("郵送物を登録しました（"+MAIL_CATS[cat].label+"）");
+});
+document.getElementById("mailIntroClose").addEventListener("click",()=>{S.mailIntroSeen=true;save();renderMail()});
+document.getElementById("mailHelp").addEventListener("click",()=>{S.mailIntroSeen=false;renderMail();document.getElementById("mailIntro").scrollIntoView({behavior:"smooth"})});
+document.addEventListener("click",e=>{
+ const cb=e.target.closest("[data-mailcat]");if(cb){const p=cb.dataset.mailcat.split(":");const m=(S.mails||[]).find(x=>x.id===p[0]);if(m){m.cat=p[1];m.auto=false;save();render()}return}
+ const db=e.target.closest("[data-maildone]");if(db){const m=(S.mails||[]).find(x=>x.id===db.dataset.maildone);if(m){m.done=!m.done;save();render();toast(m.done?"対応済みにしました":"未対応に戻しました")}return}
+ const xb=e.target.closest("[data-maildel]");if(xb){const m=(S.mails||[]).find(x=>x.id===xb.dataset.maildel);if(m&&confirm("この郵送物の記録を消しますか？")){S.mails=S.mails.filter(x=>x.id!==m.id);save();render();toast("消しました")}return}
+});
 document.addEventListener("click",e=>{const b=e.target.closest("[data-paid]");if(!b)return;const v=S.invoices[+b.dataset.paid];v.paid=true;S.history.unshift({at:todayStr(),text:v.payee+" の支払い完了"+(v.amount?"（"+v.amount.toLocaleString()+"円）":""),tag:"支払い"});save();toast("記録しました");render()});
 document.getElementById("defectListSearch").addEventListener("input",render);
 document.getElementById("resetBtn").addEventListener("click",()=>{if(confirm("試作品の記録を全部消して、最初の状態に戻しますか？")){localStorage.removeItem(LSKEY);S=seed();save();toast("戻しました");go("view-home")}});
-document.getElementById("cleanBtn").addEventListener("click",()=>{if(confirm("見本データを全部消して、空の状態から使い始めますか？（電気の契約の保存内容は残ります）")){const keep={autoNotify:S.autoNotify,autoMethod:S.autoMethod,elecTel:S.elecTel,elecNo:S.elecNo,elecMeter:S.elecMeter};S={tasks:[],vendors:[],invoices:[],keys:[],rooms:[],buildings:[],chats:{},history:[],defects:[],autoNotify:keep.autoNotify,autoMethod:keep.autoMethod,elecTel:keep.elecTel,elecNo:keep.elecNo,elecMeter:keep.elecMeter};curBuilding=null;editRoom=null;save();render();toast("見本データを消しました");go("view-home")}});
+document.getElementById("cleanBtn").addEventListener("click",()=>{if(confirm("見本データを全部消して、空の状態から使い始めますか？（電気の契約と、大家さん・LINEの設定は残ります）")){const keep={autoNotify:S.autoNotify,autoMethod:S.autoMethod,elecTel:S.elecTel,elecNo:S.elecNo,elecMeter:S.elecMeter,ownerName:S.ownerName,ownerId:S.ownerId,lineGroupName:S.lineGroupName,lineUrl:S.lineUrl,lineCheck:S.lineCheck,mailIntroSeen:S.mailIntroSeen};S={tasks:[],vendors:[],invoices:[],keys:[],rooms:[],buildings:[],chats:{},history:[],defects:[],mails:[],autoNotify:keep.autoNotify,autoMethod:keep.autoMethod,elecTel:keep.elecTel,elecNo:keep.elecNo,elecMeter:keep.elecMeter,ownerName:keep.ownerName,ownerId:keep.ownerId,lineGroupName:keep.lineGroupName,lineUrl:keep.lineUrl,lineCheck:keep.lineCheck,mailIntroSeen:keep.mailIntroSeen};curBuilding=null;editRoom=null;save();render();toast("見本データを消しました");go("view-home")}});
 /* ===== 建物と部屋（立体断面図） ===== */
 let curBuilding=null,bldZoom=1,editRoom=null;
 function curBld(){if(!Array.isArray(S.buildings))return null;return S.buildings.find(b=>b.id===curBuilding)||null}
@@ -866,7 +1104,8 @@ try{if(new URLSearchParams(location.search).get("page")==="sales")go("view-sales
   if(params.get("owner")==="1"||params.get("page")==="sales")return;
   document.body.classList.add("tenant");
   document.title="入居者ページ｜大家さん見守り";
-  var KEY="oyaMimamoriTenantV1";
+  var OIDT=(params.get("oid")||"").replace(/[^A-Za-z0-9_-]/g,"");
+  var KEY=OIDT?("oyaMimamoriTenantV1_"+OIDT):"oyaMimamoriTenantV1";
   function escT(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
   var seed={room:"",
     notices:[
@@ -955,6 +1194,17 @@ try{if(new URLSearchParams(location.search).get("page")==="sales")go("view-sales
       })
       .catch(function(){tToast("変換できませんでした。本番では自動で変換されます")});
   });
+  /* 同じ端末に大家さん側の設定がある場合、登録済みの専用LINEリンクをボタンに反映する */
+  (function(){
+    try{
+      var ok=OIDT?("oyaMimamoriV1_"+OIDT):"oyaMimamoriV1";
+      var os=JSON.parse(localStorage.getItem(ok)||"null");
+      if(os&&os.lineUrl&&/^https:\/\/line\.me\//.test(os.lineUrl)){
+        var a=document.getElementById("tLineLink");if(a)a.href=os.lineUrl;
+        var n=document.getElementById("tLineNote");if(n)n.textContent="この建物専用のLINEグループにつながります。";
+      }
+    }catch(e){}
+  })();
   renderT();
 })();
 </script>
