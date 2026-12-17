@@ -1,7 +1,7 @@
 // 大家さん見守り サービスワーカー: ネットワーク優先（オンラインでは常に最新を取得し、オフライン時だけ保存版を使う）
 // 2026-12-17 導入。パパッとCook okazu-v80 と同じ構造（更新が端末に届かない問題の恒久対策）
 // 版を上げる時は CACHE の版番号を上げること（例: oya-v2）
-const CACHE = 'oya-v2';
+const CACHE = 'oya-v3';
 const ASSETS = ['./', './index.html', './icon-512.png', './apple-touch-icon.png', './icon-192.png', './manifest.webmanifest'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS)).then(() => self.skipWaiting()));
